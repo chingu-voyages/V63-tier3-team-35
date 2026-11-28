@@ -1,15 +1,8 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Image from "next/image";
 
+const currentYear = new Date().getFullYear();
+
 export const Footer = () => {
-  const [currentYear, setCurrentYear] = useState<number | null>(null);
-
-  useEffect(() => {
-    setCurrentYear(new Date().getFullYear());
-  }, []);
-
   return (
     <footer className="shrink-0 border-t border-border bg-background/80">
       <div className="mx-auto flex min-h-14 w-full max-w-[1280px] flex-col justify-center gap-1 px-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8">
