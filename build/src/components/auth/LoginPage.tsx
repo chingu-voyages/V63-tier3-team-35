@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 
 export const LoginPage = () => {
   return (
-    <section className="flex w-full flex-1 items-center justify-center bg-background px-5 py-12 sm:px-8">
+    <section className="flex w-full flex-1 items-center justify-center bg-background px-5 py-8 sm:px-8">
       <div className="w-full max-w-[440px]">
         <div className="mb-8 text-center">
           <div className="mx-auto mb-3 flex size-14 items-center justify-center">
@@ -113,16 +113,6 @@ export const LoginPage = () => {
             </p>
           </form>
         </div>
-
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Want to explore without signing in?{" "}
-          <Link
-            className="font-medium text-primary underline-offset-4 hover:underline"
-            href="/#guest-access"
-          >
-            Continue as a guest
-          </Link>
-        </p>
       </div>
     </section>
   );
