@@ -15,6 +15,9 @@ import { cn } from "@/lib/utils";
 export const Header = () => {
   const pathname = usePathname();
   const isHome = pathname === "/";
+  const isSignIn = pathname === "/login";
+  const isSignUp = pathname === "/signup";
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinkClass = (isActive: boolean) =>
@@ -62,10 +65,10 @@ export const Header = () => {
           >
             Results
           </Link> */}
-          <Link className={navLinkClass(false)} href="/registration">
+          <Link className={navLinkClass(isSignUp)} href="/signup">
             Sign up
           </Link>
-          <Link className={navLinkClass(false)} href="/login">
+          <Link className={navLinkClass(isSignIn)} href="/login">
             Sign in
           </Link>
         </nav>
@@ -106,15 +109,15 @@ export const Header = () => {
                   Home
                 </MenuPrimitive.LinkItem>
                 <MenuPrimitive.LinkItem
-                  render={<Link href="/registration" />}
-                  className={navLinkClass(false)}
+                  render={<Link href="/signup" />}
+                  className={navLinkClass(isSignUp)}
                   closeOnClick
                 >
                   Sign up
                 </MenuPrimitive.LinkItem>
                 <MenuPrimitive.LinkItem
                   render={<Link href="/login" />}
-                  className={navLinkClass(false)}
+                  className={navLinkClass(isSignIn)}
                   closeOnClick
                 >
                   Sign in

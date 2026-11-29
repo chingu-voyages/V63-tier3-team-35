@@ -1,25 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
 
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
+import { loginSchema } from "@/lib/auth/schema";
+import { FormField } from "../FormField/FormField";
+
+type LoginFormValues = z.infer<typeof loginSchema>;
+
 export const LoginPage = () => {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
+
+  const onSubmit = async (data: LoginFormValues) => {
+    console.log(data);
+    // TODO: Add login API request
+  };
+
   return (
-    <section className="flex w-full flex-1 items-center justify-center bg-background px-5 py-16 sm:py-8 sm:px-8">
+    <section className="flex w-full flex-1 items-center justify-center bg-background px-5 py-8 sm:py-6 sm:px-6">
       <div className="w-full max-w-[440px]">
-        <div className="mb-[30px] text-center">
-          <div className="mx-auto mb-3 flex size-14 items-center justify-center">
-            <Image
-              src="/logo_orange.svg"
-              alt="Eventrix"
-              width={48}
-              height={48}
-            />
-          </div>
+        <div className="mb-5 text-center">
           <h1 className="text-3xl font-bold tracking-tight text-foreground">
             Welcome back
           </h1>
@@ -29,39 +43,29 @@ export const LoginPage = () => {
         </div>
 
         <div className="rounded-2xl bg-card p-6">
-          <form className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm font-medium">
-                Email
-              </Label>
-              <Input
-                autoComplete="email"
-                autoFocus
-                className="h-10 rounded-md bg-background px-2.5 text-xs focus-visible:border-primary focus-visible:ring-primary/30"
+          <form onSubmit={handleSubmit(onSubmit)} noValidate>
+            <div className="space-y-4">
+              <FormField
                 id="email"
-                name="email"
+                label="Email"
                 placeholder="you@example.com"
-                required
-                type="email"
+                autoComplete="email"
+                registration={register("email")}
+                error={errors.email?.message}
               />
-            </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password" className="text-sm font-medium">
-                Password
-              </Label>
-              <Input
-                autoComplete="current-password"
-                className="h-10 rounded-md bg-background px-2.5 text-xs focus-visible:border-primary focus-visible:ring-primary/30"
+              <FormField
                 id="password"
-                name="password"
-                placeholder="Enter your password"
-                required
+                label="Password"
                 type="password"
+                placeholder="Enter your password"
+                autoComplete="current-password"
+                registration={register("password")}
+                error={errors.password?.message}
               />
             </div>
 
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-4 pb-4 pt-2">
               <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
                 <input
                   className="size-4 rounded border-border accent-primary focus-visible:ring-2 focus-visible:ring-ring"
@@ -70,6 +74,7 @@ export const LoginPage = () => {
                 />
                 Remember me
               </label>
+
               <Link
                 className="text-sm font-medium text-primary underline-offset-4 hover:underline"
                 href="/forgot-password"
@@ -78,37 +83,31 @@ export const LoginPage = () => {
               </Link>
             </div>
 
-            {/* {errorMessage ? (
-              <p
-                aria-live="polite"
-                className="rounded-lg bg-[hsl(var(--vt-danger-surface))] px-3 py-2 text-sm text-[hsl(var(--vt-danger-text))]"
-                role="alert"
-              >
-                {errorMessage}
-              </p>
-            ) : null} */}
-
-            <Button className="h-11 w-full text-sm rounded-md" type="submit">
-              {/* {isSubmitting ? (
-                <>
-                  <LoaderCircle aria-hidden="true" className="animate-spin" />
-                  Signing in...
-                </>
-              ) : (
-                <>
-                  Sign in
-                  <ArrowRight aria-hidden="true" />
-                </>
-              )} */}
-              <>Sign in</>
+            <Button
+              className="mb-4 h-11 w-full rounded-md text-sm"
+              disabled={isSubmitting}
+              type="submit"
+            >
+              {isSubmitting ? "Signing in..." : "Sign in"}
             </Button>
+
+            <p className="text-center text-sm text-muted-foreground">
+              Want to explore without signing in?{" "}
+              <Link
+                className="font-medium text-primary underline-offset-4 hover:underline"
+                href="/#guest-access"
+              >
+                Continue as a guest
+              </Link>
+            </p>
           </form>
         </div>
-        <p className="mt-[30px] text-center text-sm text-muted-foreground">
-          No account?{" "}
+
+        <p className="mt-5 text-center text-sm text-muted-foreground">
+          New here?{" "}
           <Link
             className="font-medium text-primary underline-offset-4 hover:underline"
-            href="/registration"
+            href="/signup"
           >
             Sign up
           </Link>
