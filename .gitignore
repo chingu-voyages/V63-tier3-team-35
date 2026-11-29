@@ -1,2 +1,30 @@
 # MacOS-specific files
 .DS_Store
+
+# AI assistant files (instructions, configs, generated context)
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+AGENT.md
+GEMINI.md
+DESIGN.md
+.claude/
+.cursor/
+.cursorrules
+.cursorignore
+.windsurf/
+.windsurfrules
+.clinerules
+.roo/
+.aider*
+.codex/
+.gemini/
+.continue/
+.github/copilot-instructions.md
+.github/instructions/
+.impeccable/
+.impeccable.md
+.omm/
+graphify-out/
+llms.txt
+llms-full.txt
