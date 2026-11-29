@@ -42,9 +42,28 @@ export const forgotPasswordSchema = z.object({
 });
 
 
+export const guestAccessSchema = z.object({
+  organization: z
+    .string()
+    .trim()
+    .min(1, "Organization name is required")
+    .min(2, "Organization name must be at least 2 characters")
+    .max(100, "Organization name must be no more than 100 characters"),
+
+  role: z.enum(["Marketing Lead", "Organizer"], {
+    error: "Please select your role",
+  }),
+
+  dataset: z.enum(["sample", "empty"], {
+    error: "Please select a dataset option",
+  }),
+});
+
+
 export type LoginFields = z.infer<typeof loginSchema>;
 export type SignupFields = z.infer<typeof signupSchema>;
 export type ForgotPasswordFields = z.infer<typeof forgotPasswordSchema>;
+export type GuestAccessFields = z.infer<typeof guestAccessSchema>;
 
 
 
