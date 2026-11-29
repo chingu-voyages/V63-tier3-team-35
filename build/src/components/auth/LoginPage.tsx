@@ -9,9 +9,9 @@ import { Button } from "@/components/ui/button";
 
 export const LoginPage = () => {
   return (
-    <section className="flex w-full flex-1 items-center justify-center bg-background px-5 py-8 sm:px-8">
+    <section className="flex w-full flex-1 items-center justify-center bg-background px-5 py-16 sm:py-8 sm:px-8">
       <div className="w-full max-w-[440px]">
-        <div className="mb-8 text-center">
+        <div className="mb-[30px] text-center">
           <div className="mx-auto mb-3 flex size-14 items-center justify-center">
             <Image
               src="/logo_orange.svg"
@@ -28,7 +28,7 @@ export const LoginPage = () => {
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
+        <div className="rounded-2xl bg-card p-6">
           <form className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email" className="text-sm font-medium">
@@ -37,7 +37,7 @@ export const LoginPage = () => {
               <Input
                 autoComplete="email"
                 autoFocus
-                className="h-9 rounded-md bg-background px-2.5 text-xs"
+                className="h-10 rounded-md bg-background px-2.5 text-xs focus-visible:border-primary focus-visible:ring-primary/30"
                 id="email"
                 name="email"
                 placeholder="you@example.com"
@@ -52,7 +52,7 @@ export const LoginPage = () => {
               </Label>
               <Input
                 autoComplete="current-password"
-                className="h-9 rounded-md bg-background px-2.5 text-xs"
+                className="h-10 rounded-md bg-background px-2.5 text-xs focus-visible:border-primary focus-visible:ring-primary/30"
                 id="password"
                 name="password"
                 placeholder="Enter your password"
@@ -88,7 +88,7 @@ export const LoginPage = () => {
               </p>
             ) : null} */}
 
-            <Button className="h-11 w-full text-sm font-semibold" type="submit">
+            <Button className="h-11 w-full text-sm rounded-md" type="submit">
               {/* {isSubmitting ? (
                 <>
                   <LoaderCircle aria-hidden="true" className="animate-spin" />
@@ -102,17 +102,17 @@ export const LoginPage = () => {
               )} */}
               <>Sign in</>
             </Button>
-            <p className="text-center text-sm text-muted-foreground">
-              No account?{" "}
-              <Link
-                className="font-medium text-primary underline-offset-4 hover:underline"
-                href="/registration"
-              >
-                Sign up
-              </Link>
-            </p>
           </form>
         </div>
+        <p className="mt-[30px] text-center text-sm text-muted-foreground">
+          No account?{" "}
+          <Link
+            className="font-medium text-primary underline-offset-4 hover:underline"
+            href="/registration"
+          >
+            Sign up
+          </Link>
+        </p>
       </div>
     </section>
   );

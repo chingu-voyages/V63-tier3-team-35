@@ -1,24 +1,17 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
 import Link from "next/link";
-import { LoaderCircle, Star } from "lucide-react";
-import { useRouter } from "next/navigation";
+import Image from "next/image";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import Image from "next/image";
 
-type SignUpResponse = {
-  message?: string;
-  error?: string | { message?: string };
-};
-
-export function RegistrationPage() {
+export const RegistrationPage = () => {
   return (
-    <section className="flex w-full flex-1 items-center justify-center bg-background px-5 py-8 sm:px-8">
+    <section className="flex w-full flex-1 items-center justify-center bg-background px-5 py-16 sm:py-8 sm:px-8">
       <div className="w-full max-w-[440px]">
-        <div className="mb-7 text-center">
+        <div className="mb-[30px] text-center">
           <div className="mx-auto mb-3 flex size-14 items-center justify-center">
             <Image
               src="/logo_orange.svg"
@@ -35,7 +28,7 @@ export function RegistrationPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+        <div className="rounded-2xl bg-card p-6">
           <form className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
@@ -45,7 +38,7 @@ export function RegistrationPage() {
                 <Input
                   autoComplete="given-name"
                   autoFocus
-                  className="h-9 rounded-md bg-background px-2.5 text-xs"
+                  className="h-10 rounded-md bg-background px-2.5 text-xs focus-visible:border-primary focus-visible:ring-primary/30"
                   id="firstName"
                   name="firstName"
                   placeholder="John"
@@ -58,7 +51,7 @@ export function RegistrationPage() {
                 </Label>
                 <Input
                   autoComplete="family-name"
-                  className="h-9 rounded-md bg-background px-2.5 text-xs"
+                  className="h-10 rounded-md bg-background px-2.5 text-xs focus-visible:border-primary focus-visible:ring-primary/30"
                   id="lastName"
                   name="lastName"
                   placeholder="Doe"
@@ -73,7 +66,7 @@ export function RegistrationPage() {
               </Label>
               <Input
                 autoComplete="email"
-                className="h-9 rounded-md bg-background px-2.5 text-xs"
+                className="h-10 rounded-md bg-background px-2.5 text-xs focus-visible:border-primary focus-visible:ring-primary/30"
                 id="email"
                 name="email"
                 placeholder="you@example.com"
@@ -88,7 +81,7 @@ export function RegistrationPage() {
               </Label>
               <Input
                 autoComplete="new-password"
-                className="h-9 rounded-md bg-background px-2.5 text-xs"
+                className="h-10 rounded-md bg-background px-2.5 text-xs focus-visible:border-primary focus-visible:ring-primary/30"
                 id="password"
                 minLength={8}
                 name="password"
@@ -118,7 +111,7 @@ export function RegistrationPage() {
               </p>
             ) : null} */}
 
-            <Button className="h-11 w-full text-sm font-semibold" type="submit">
+            <Button className="h-10 w-full text-sm rounded-md" type="submit">
               {/* {isSubmitting ? (
                 <>
                   <LoaderCircle aria-hidden="true" className="animate-spin" />
@@ -130,27 +123,27 @@ export function RegistrationPage() {
               Create account
             </Button>
             <p className="text-center text-sm text-muted-foreground">
-              Already have an account?{" "}
+              Want to explore without signing up?{" "}
               <Link
                 className="font-medium text-primary underline-offset-4 hover:underline"
-                href="/login"
+                href="/#guest-access"
               >
-                Sign in
+                Continue as a guest
               </Link>
             </p>
           </form>
         </div>
 
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Want to explore without signing up?{" "}
+        <p className="mt-[30px] text-center text-sm text-muted-foreground">
+          Already have an account?{" "}
           <Link
             className="font-medium text-primary underline-offset-4 hover:underline"
-            href="/#guest-access"
+            href="/login"
           >
-            Continue as a guest
+            Sign in
           </Link>
         </p>
       </div>
     </section>
   );
-}
+};

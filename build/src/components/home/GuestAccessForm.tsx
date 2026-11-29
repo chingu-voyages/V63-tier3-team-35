@@ -55,7 +55,7 @@ export const GuestAccessForm = () => {
               value={organization}
               onChange={(event) => setOrganization(event.target.value)}
               placeholder="Acme Tech Corp"
-              className="h-9 rounded-md bg-background px-2.5 text-xs"
+              className="h-10 rounded-md bg-background px-2.5 text-xs focus-visible:border-primary focus-visible:ring-primary/30"
             />
           </div>
 
@@ -70,7 +70,7 @@ export const GuestAccessForm = () => {
             >
               <SelectTrigger
                 id="role"
-                className="h-9 w-full rounded-md bg-background px-2.5 text-xs"
+                className="h-10 w-full rounded-md bg-background px-2.5 text-xs"
               >
                 <SelectValue placeholder="Marketing Lead / Organizer" />
               </SelectTrigger>
