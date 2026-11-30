@@ -1,14 +1,14 @@
-"use server";
+"use client";
 
-import { revalidatePath } from "next/cache";
+// import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { parseEventInput, prisma } from "@/lib/db";
+// import { parseEventInput } from "@/lib/db";
 import {
   CURRENCIES,
   EVENT_TYPE_LABELS,
   isValidTimezone,
 } from "@/lib/event-format";
-import { ensureOrganizationId } from "@/lib/workspace";
+import { currentDeviceUniqueId } from "@/lib/auth/ui";
 
 export type NewEventState = {
   /** Form-level message, shown above the fields */
@@ -76,12 +76,12 @@ export async function createEvent(
   if (!isValidTimezone(values.timezone))
     fieldErrors.timezone = "Choose a timezone.";
   if (!values.location) fieldErrors.location = "Say where the event happens.";
-  if (!values.description)
-    fieldErrors.description = "Add a short description.";
+  if (!values.description) fieldErrors.description = "Add a short description.";
 
   const attendance = (key: "expectedAttendance" | "targetAttendance") => {
     if (!/^\d+$/.test(values[key]) || Number(values[key]) > MAX_ATTENDANCE) {
-      fieldErrors[key] = `Enter a whole number from 0 to ${MAX_ATTENDANCE.toLocaleString("en")}.`;
+      fieldErrors[key] =
+        `Enter a whole number from 0 to ${MAX_ATTENDANCE.toLocaleString("en")}.`;
       return undefined;
     }
     return Number(values[key]);
@@ -96,8 +96,7 @@ export async function createEvent(
     : undefined;
 
   if (values.registrationUrl && !isHttpUrl(values.registrationUrl))
-    fieldErrors.registrationUrl =
-      "Enter a full link, starting with https://.";
+    fieldErrors.registrationUrl = "Enter a full link, starting with https://.";
 
   let ticketPrice: number | null = null;
   if (values.ticketPrice) {
@@ -124,11 +123,9 @@ export async function createEvent(
 
   let eventId: string;
   try {
-    const organizationId = await ensureOrganizationId(
-      text("workspaceName").slice(0, 80) || "Guest workspace",
-    );
+    const organizationId = await currentDeviceUniqueId();
     // Same validation the API applies, so both entry points agree
-    const { data, errors } = parseEventInput({
+    const data = {
       name: values.name,
       eventType: values.eventType,
       date: values.date,
@@ -144,14 +141,15 @@ export async function createEvent(
       currency: ticketPrice === null ? null : values.currency,
       isPublic: values.isPublic === "on",
       organizationId,
-    });
-    if (errors.length) return { message: `${errors.join(". ")}.`, values };
+    };
 
-    const event = await prisma.event.create({
-      data: { ...data, organizationId } as never,
-      select: { id: true },
+    const response = await fetch("http://localhost:3000/api/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...data, organizationId }),
     });
-    eventId = event.id;
+    const eventData = await response.json();
+    eventId = eventData.eventId;
   } catch (error) {
     console.error("createEvent failed", error);
     return {
@@ -160,7 +158,5 @@ export async function createEvent(
     };
   }
 
-  // redirect() throws, so it must stay outside the try/catch
-  revalidatePath("/events");
   redirect(`/events/${eventId}`);
 }

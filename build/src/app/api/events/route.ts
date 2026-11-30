@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getOrganizationId } from "@/lib/auth";
+import { validateOrganizationId } from "@/lib/auth";
 import {
   prisma,
   databaseUnavailable,
@@ -8,9 +8,6 @@ import {
   readJson,
   rejectCrossOrigin,
   parseEventInput,
-  parseEventAttendeesInput,
-  createEventAttendees,
-  attachAttendeeUsers,
 } from "@/lib/db";
 
 /**
@@ -58,61 +55,31 @@ export async function POST(request: Request) {
   const unavailable = databaseUnavailable();
   if (unavailable) return unavailable;
   try {
-    const organizationId = await getOrganizationId();
-    if (!organizationId)
-      return jsonError(
-        "Sign in or start a guest session to create events.",
-        401,
-      );
     const body = await readJson(request);
     if (!body) return jsonError("Request body must be a JSON object.", 400);
 
-    if (
-      body.organizationId !== undefined &&
-      body.organizationId !== organizationId
-    )
-      return jsonError(
-        "organizationId must match your authenticated organization.",
-        403,
-      );
-
     const { data, errors: eventErrors } = parseEventInput(body);
-    const { attendees, errors: attendeeErrors } =
-      parseEventAttendeesInput(body);
-    const errors = [...eventErrors, ...attendeeErrors];
+
+    const errors = [...eventErrors];
     if (errors.length)
       return NextResponse.json(
         { error: "Validation failed.", details: errors },
         { status: 400 },
       );
 
-    // Attendee -> User is a plain userId column, not a Prisma relation (see
-    // schema.prisma), so each User row is created up front and only then
-    // referenced by id in the event's nested attendees.create write.
-    const attendeeCreateInputs = await createEventAttendees(prisma, attendees);
+    const organizationId = await validateOrganizationId({
+      organizationId: data.organizationId,
+      createIfMissing: true,
+    });
 
     const event = await prisma.event.create({
       data: {
         ...data,
         organizationId,
-        attendees: attendeeCreateInputs.length
-          ? { create: attendeeCreateInputs }
-          : undefined,
       } as never,
-      include: {
-        attendees: true,
-        _count: { select: { attendees: true } },
-      },
     });
 
-    const eventWithAttendeeUsers = {
-      ...event,
-      attendees: await attachAttendeeUsers(prisma, event.attendees),
-    };
-    return NextResponse.json(
-      { event: eventWithAttendeeUsers },
-      { status: 201 },
-    );
+    return NextResponse.json({ eventId: event.id }, { status: 201 });
   } catch (error) {
     return handleDatabaseError(error);
   }

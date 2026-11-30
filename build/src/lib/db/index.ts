@@ -209,14 +209,9 @@ export function parseEventInput(body: Record<string, any>, partial = false) {
       errors.push("Invalid ticketPrice");
     else data.ticketPrice = body.ticketPrice;
   }
-  // organizationId travels with the payload per the composite request shape,
-  // but is never trusted as-is: validated here, authoritatively re-applied
-  // by the route from the session in `getOrganizationId()`.
-  if (body.organizationId !== undefined) {
-    if (typeof body.organizationId !== "string" || !body.organizationId.trim())
-      errors.push("organizationId must be a string");
-  } else if (!partial) {
-    errors.push("organizationId is required");
+
+  if (body.organizationId) {
+    data.organizationId = String(body.organizationId).trim();
   }
   if (data.date && !/^\d{4}-\d{2}-\d{2}$/.test(data.date))
     errors.push("date must use YYYY-MM-DD");

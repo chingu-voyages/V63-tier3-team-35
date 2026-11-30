@@ -78,7 +78,7 @@ model Event {
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
   organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  attendees          Attendee[]
+  attendees          Attendee[]   
   promoDrafts        PromoDraft[]
 
   @@index([organizationId, date])
@@ -102,7 +102,7 @@ model Attendee {
   promoSourceCode  PromoSourceCode?
   promoSourceOther String?
   registeredAt     DateTime          @default(now())
-  event            Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event            Event[]          
   checkIn          CheckIn?
 
   @@unique([eventId, registrationId])
