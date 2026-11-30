@@ -10,13 +10,16 @@ const placeholderWorkspace: WorkspaceSummary = {
   eventsWithAttendance: 0,
 };
 
-export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
+export default async function WorkspaceLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  // The (main) layout already provides <main>, as a flex row: stack here
   return (
-    <>
+    <div className="flex w-full flex-1 flex-col">
       <AppHeader workspace={placeholderWorkspace} accountInitials="KA" />
-      <main className="flex flex-1 flex-col">
-        {children}
-      </main>
-    </>
+      <div className="flex flex-1 flex-col">{children}</div>
+    </div>
   );
 }

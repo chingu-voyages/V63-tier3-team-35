@@ -15,7 +15,9 @@ import { cn } from "@/lib/utils";
 export const Header = () => {
   const pathname = usePathname();
   const isHome = pathname === "/";
-  const isResults = pathname === "/results";
+  const isSignIn = pathname === "/login";
+  const isSignUp = pathname === "/signup";
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinkClass = (isActive: boolean) =>
@@ -56,12 +58,18 @@ export const Header = () => {
           >
             Home
           </Link>
-          <Link
+          {/* <Link
             aria-current={isResults ? "page" : undefined}
             className={navLinkClass(isResults)}
             href="/results"
           >
             Results
+          </Link> */}
+          <Link className={navLinkClass(isSignUp)} href="/signup">
+            Sign up
+          </Link>
+          <Link className={navLinkClass(isSignIn)} href="/login">
+            Sign in
           </Link>
         </nav>
         <MenuPrimitive.Root
@@ -101,12 +109,18 @@ export const Header = () => {
                   Home
                 </MenuPrimitive.LinkItem>
                 <MenuPrimitive.LinkItem
-                  render={<Link href="/results" />}
-                  aria-current={isResults ? "page" : undefined}
-                  className={navLinkClass(isResults)}
+                  render={<Link href="/signup" />}
+                  className={navLinkClass(isSignUp)}
                   closeOnClick
                 >
-                  Results
+                  Sign up
+                </MenuPrimitive.LinkItem>
+                <MenuPrimitive.LinkItem
+                  render={<Link href="/login" />}
+                  className={navLinkClass(isSignIn)}
+                  closeOnClick
+                >
+                  Sign in
                 </MenuPrimitive.LinkItem>
               </MenuPrimitive.Popup>
             </MenuPrimitive.Positioner>

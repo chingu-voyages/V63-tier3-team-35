@@ -1,5 +1,9 @@
 "use client";
 
+import { z } from "zod";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -19,18 +23,32 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { guestAccessSchema } from "@/lib/auth/schema";
+
 import { useHomePage } from "./hooks/useHomePage";
 
+export type GuestAccessFormValues = z.infer<typeof guestAccessSchema>;
+
 export const GuestAccessForm = () => {
+  const { handleSubmit: submitGuestAccess } = useHomePage();
+
   const {
-    organization,
-    setOrganization,
-    role,
-    setRole,
-    dataset,
-    setDataset,
+    register,
+    control,
     handleSubmit,
-  } = useHomePage();
+    formState: { errors, isSubmitting },
+  } = useForm<GuestAccessFormValues>({
+    resolver: zodResolver(guestAccessSchema),
+    defaultValues: {
+      organization: "",
+      role: undefined,
+      dataset: "sample",
+    },
+  });
+
+  const onSubmit = async (data: GuestAccessFormValues) => {
+    submitGuestAccess(data);
+  };
 
   return (
     <Card id="guest-access" className="w-full bg-card py-0">
@@ -44,72 +62,104 @@ export const GuestAccessForm = () => {
       </CardHeader>
 
       <CardContent className="px-5 pt-4 pb-4 sm:px-6">
-        <form className="space-y-3" onSubmit={handleSubmit}>
-          <div className="space-y-1">
+        <form
+          className="space-y-3"
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+        >
+          <div className="space-y-1 mb-1">
             <Label htmlFor="organization" className="text-xs font-bold">
               Organization Name
             </Label>
             <Input
+              {...register("organization")}
               id="organization"
-              name="organization"
-              value={organization}
-              onChange={(event) => setOrganization(event.target.value)}
               placeholder="Acme Tech Corp"
-              className="h-9 rounded-md bg-background px-2.5 text-xs"
+              aria-invalid={!!errors.organization}
+              className="h-10 rounded-md bg-background px-2.5 text-xs focus-visible:border-primary focus-visible:ring-primary/30"
             />
+            <p className="min-h-[16px] text-xs text-destructive" role="alert">
+              {errors.organization?.message ?? ""}
+            </p>
           </div>
 
-          <div className="space-y-1">
+          <div className="space-y-1 mb-1">
             <Label htmlFor="role" className="text-xs font-bold">
               Your Role
             </Label>
-            <Select
+            <Controller
               name="role"
-              value={role}
-              onValueChange={(value) => setRole(value ?? "")}
-            >
-              <SelectTrigger
-                id="role"
-                className="h-9 w-full rounded-md bg-background px-2.5 text-xs"
-              >
-                <SelectValue placeholder="Marketing Lead / Organizer" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Marketing Lead">Marketing Lead</SelectItem>
-                <SelectItem value="Organizer">Organizer</SelectItem>
-              </SelectContent>
-            </Select>
+              control={control}
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger
+                    id="role"
+                    aria-invalid={!!errors.role}
+                    className="h-10 w-full rounded-md bg-background px-2.5 text-xs"
+                  >
+                    <SelectValue placeholder="Marketing Lead / Organizer" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Marketing Lead">
+                      Marketing Lead
+                    </SelectItem>
+                    <SelectItem value="Organizer">Organizer</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            <p className="min-h-[16px] text-xs text-destructive" role="alert">
+              {errors.role?.message ?? ""}
+            </p>
           </div>
 
+          {/* Dataset */}
           <div className="space-y-1.5">
             <p className="text-xs leading-tight font-bold">
               Trial Dataset Option
             </p>
-            <RadioGroup
-              aria-label="Trial Dataset Option"
-              value={dataset}
-              onValueChange={(value) => setDataset(value ?? "sample")}
-              className="gap-1"
-            >
-              <Label
-                htmlFor="dataset-sample"
-                className="flex cursor-pointer items-center gap-2 text-xs leading-relaxed text-muted-foreground has-[[data-checked]]:text-foreground"
-              >
-                <RadioGroupItem id="dataset-sample" value="sample" />
-                <span>Pre-load sample tech summit data (350+ attendees)</span>
-              </Label>
-              <Label
-                htmlFor="dataset-empty"
-                className="flex cursor-pointer items-center gap-2 text-xs leading-relaxed text-muted-foreground has-[[data-checked]]:text-foreground"
-              >
-                <RadioGroupItem id="dataset-empty" value="empty" />
-                <span>Start with empty workspace</span>
-              </Label>
-            </RadioGroup>
+            <Controller
+              name="dataset"
+              control={control}
+              render={({ field }) => (
+                <RadioGroup
+                  aria-label="Trial Dataset Option"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  className="gap-1"
+                >
+                  <Label
+                    htmlFor="dataset-sample"
+                    className="flex cursor-pointer items-center gap-2 text-xs leading-relaxed text-muted-foreground has-[[data-checked]]:text-foreground"
+                  >
+                    <RadioGroupItem id="dataset-sample" value="sample" />
+                    <span>
+                      Pre-load sample tech summit data (350+ attendees)
+                    </span>
+                  </Label>
+
+                  <Label
+                    htmlFor="dataset-empty"
+                    className="flex cursor-pointer items-center gap-2 text-xs leading-relaxed text-muted-foreground has-[[data-checked]]:text-foreground"
+                  >
+                    <RadioGroupItem id="dataset-empty" value="empty" />
+                    <span>Start with empty workspace</span>
+                  </Label>
+                </RadioGroup>
+              )}
+            />
+            <p className="min-h-[16px] text-xs text-destructive" role="alert">
+              {errors.dataset?.message ?? ""}
+            </p>
           </div>
 
-          <Button type="submit" size="lg" className="h-10 w-full text-xs">
-            CONTINUE AS GUEST
+          <Button
+            type="submit"
+            size="lg"
+            disabled={isSubmitting}
+            className="h-10 w-full text-xs"
+          >
+            {isSubmitting ? "PLEASE WAIT..." : "CONTINUE AS GUEST"}
           </Button>
         </form>
       </CardContent>

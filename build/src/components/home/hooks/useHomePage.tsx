@@ -1,28 +1,15 @@
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import type { GuestAccessFormValues } from "@/components/home/GuestAccessForm";
 
 export const useHomePage = () => {
   const router = useRouter();
-  const [organization, setOrganization] = useState("");
-  const [role, setRole] = useState("");
-  const [dataset, setDataset] = useState("sample");
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    localStorage.setItem(
-      "guestOrganizer",
-      JSON.stringify({ organization, role, dataset }),
-    );
+  const handleSubmit = (data: GuestAccessFormValues) => {
+    localStorage.setItem("guestOrganizer", JSON.stringify(data));
     router.push("/events");
   };
 
   return {
-    organization,
-    setOrganization,
-    role,
-    setRole,
-    dataset,
-    setDataset,
     handleSubmit,
   };
 };
