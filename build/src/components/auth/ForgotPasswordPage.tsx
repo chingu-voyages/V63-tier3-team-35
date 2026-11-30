@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { FormField } from "../FormField/FormField";
 
 import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle } from "lucide-react";
 
+import { z } from "zod";
+
+import { FormField } from "../FormField/FormField";
 import { Button } from "@/components/ui/button";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { forgotPasswordSchema } from "@/lib/auth/schema";
 
 type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
@@ -35,11 +35,11 @@ export const ForgotPasswordPage = () => {
     <section className="flex w-full flex-1 items-center justify-center bg-background px-5 py-8 sm:py-8 sm:px-8">
       <div className="w-full max-w-[440px]">
         <div className="mb-[20px] text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">
             Forgot password?
           </h1>
 
-          <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+          <p className="mt-2 text-sm text-muted-foreground">
             Enter your email and we&apos;ll send you a reset link
           </p>
         </div>
@@ -64,14 +64,7 @@ export const ForgotPasswordPage = () => {
               disabled={isSubmitting}
               type="submit"
             >
-              {isSubmitting ? (
-                <>
-                  <LoaderCircle aria-hidden="true" className="animate-spin" />
-                  Sending...
-                </>
-              ) : (
-                "Send reset link"
-              )}
+              {isSubmitting ? "Sending..." : "Send reset link"}
             </Button>
           </form>
         </div>
