@@ -7,6 +7,13 @@ export async function currentDeviceUniqueId() {
   // Get the visitor identifier when you need it.
   const fp = await fpPromise;
   const result = await fp.get();
-  console.log("currentDeviceUniqueId: ", result.visitorId);
-  return result.visitorId ?? "unknown-device-id";
+  const visitorId =
+    localStorage.getItem("currentDeviceUniqueId") ?? result.visitorId;
+
+  if (localStorage.getItem("currentDeviceUniqueId") === null) {
+    localStorage.setItem("currentDeviceUniqueId", visitorId);
+  }
+
+  console.log("currentDeviceUniqueId: ", visitorId);
+  return visitorId ?? "unknown-device-id";
 }
