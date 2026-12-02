@@ -1,39 +1,56 @@
+"use client";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
 import { NavItem } from "./NavItem";
 import type { WorkspaceSummary } from "@/lib/types";
-
-/** Compare needs at least this many events with attendance recorded */
-const COMPARE_MIN_EVENTS = 2;
+import { useEffect, useState } from "react";
+import { Badge } from "../ui/badge";
+import { useSearchParams } from "next/navigation";
 
 const navItemBase = "rounded-md px-3 py-2 text-sm whitespace-nowrap";
 const navLink = `${navItemBase} text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-primary aria-[current=page]:font-medium aria-[current=page]:text-primary-foreground`;
 
 type Props = {
-  workspace: WorkspaceSummary;
-  /** Shown in the avatar, e.g. "KA" */
   accountInitials: string;
 };
 
-export function AppHeader({ workspace, accountInitials }: Props) {
-  const canCompare = workspace.eventsWithAttendance >= COMPARE_MIN_EVENTS;
+export function AppHeader({ accountInitials }: Props) {
+  const accessMode = useSearchParams().get("mode");
+  const [workspace, setWorkspace] = useState<WorkspaceSummary | null>(null);
+
+  useEffect(() => {
+    const guestAccessData = localStorage.getItem("guestOrganizer");
+    if (guestAccessData) {
+      const parsedData = JSON.parse(guestAccessData);
+      const workspaceSummary: WorkspaceSummary = {
+        id: "guest-workspace",
+        name: parsedData.organization || "Guest Workspace",
+        isGuest: true,
+        hasSampleData: parsedData.dataset === "sample",
+        eventsWithAttendance: 0,
+      };
+      setWorkspace(workspaceSummary);
+    }
+  }, []);
 
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-background/80 px-4 py-3 sm:px-6">
-      <Link href="/events" className="font-heading text-[17px] font-black tracking-tight text-foreground">
+      <Link
+        href="/events"
+        className="font-heading text-[17px] font-black tracking-tight text-foreground"
+      >
         Eventrix
       </Link>
 
       <button
         type="button"
         aria-haspopup="menu"
-        aria-label={`Switch workspace, current: ${workspace.name}`}
+        aria-label={`Switch workspace, current: ${workspace?.name}`}
         className="flex h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
       >
-        <span className="max-w-48 truncate">{workspace.name}</span>
+        <span className="max-w-48 truncate">{workspace?.name}</span>
       </button>
 
-      {workspace.hasSampleData && (
+      {workspace?.hasSampleData && accessMode != null && (
         <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
           Sample data
         </span>
@@ -43,19 +60,11 @@ export function AppHeader({ workspace, accountInitials }: Props) {
         <NavItem href="/events" className={navLink}>
           Events
         </NavItem>
-        {canCompare ? (
-          <NavItem href="/compare" className={navLink}>
-            Compare
-          </NavItem>
-        ) : (
-          <span aria-disabled="true" className={`${navItemBase} text-[hsl(var(--vt-foreground-disabled))]`}>
-            Compare (needs {COMPARE_MIN_EVENTS} events)
-          </span>
-        )}
+        {accessMode && <Badge>{accessMode + " mode"}</Badge>}
       </nav>
 
       <div className="ml-auto flex items-center gap-2">
-        {workspace.isGuest && (
+        {workspace?.isGuest && (
           <button
             type="button"
             className="flex h-9 items-center justify-center rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"

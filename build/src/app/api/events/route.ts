@@ -15,7 +15,7 @@ import {
  *
  *  - GET  /events                        -> all public events
  *  - GET  /events?orgId=<id>             -> all events for the given orgId
- *  - GET  /events?orgId=<id>&inPub=true  -> events for the given orgId, plus all public events
+ *  - GET  /events?orgId=<id>&isPub=true  -> events for the given orgId, plus all public events
  *  - POST /events                        -> creates a new event for the current user's organization
  *      Request body:
  *        - name, description, date, startTime, endTime, location (strings)
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const orgId = searchParams.get("orgId");
-    const includePublic = searchParams.get("inPub") === "true";
+    const includePublic = searchParams.get("isPub") === "true";
 
     const where = !orgId
       ? { isPublic: true }

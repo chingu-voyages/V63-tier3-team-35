@@ -6,7 +6,7 @@ export const useHomePage = () => {
 
   const handleSubmit = (data: GuestAccessFormValues) => {
     localStorage.setItem("guestOrganizer", JSON.stringify(data));
-    router.push("/events");
+    router.push("/events?mode=guest");
   };
 
   return {

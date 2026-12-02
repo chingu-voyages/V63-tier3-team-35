@@ -8,5 +8,5 @@ export async function currentDeviceUniqueId() {
   const fp = await fpPromise;
   const result = await fp.get();
   console.log("currentDeviceUniqueId: ", result.visitorId);
-  return result.visitorId;
+  return result.visitorId ?? "unknown-device-id";
 }
