@@ -3,7 +3,7 @@ import OpenAI from "openai";
 const shared = {
   apiKey: process.env.OPENROUTER_API_KEY,
   defaultHeaders: {
-    "HTTP-Referer": process.env.SITE_URL ?? "http://localhost:3000",
+    "HTTP-Referer": process.env.PUBLIC_URL ?? "http://localhost:3000",
     "X-OpenRouter-Title": process.env.SITE_NAME ?? "My App",
   },
 };

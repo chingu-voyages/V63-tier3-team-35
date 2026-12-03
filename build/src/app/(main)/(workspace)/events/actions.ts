@@ -153,11 +153,14 @@ export async function createEvent(
   let eventId: string;
   try {
     const organizationId = await currentDeviceUniqueId();
-    const response = await fetch(`${process.env.SITE_URL}/api/events`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...data, organizationId }),
-    });
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_SITE_URL}/api/events`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...data, organizationId }),
+      },
+    );
     const eventData = await response.json();
     eventId = eventData.eventId;
   } catch (error) {
