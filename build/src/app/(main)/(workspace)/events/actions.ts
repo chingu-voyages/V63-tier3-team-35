@@ -1,8 +1,6 @@
 "use client";
 
-// import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-// import { parseEventInput } from "@/lib/db";
 import {
   CURRENCIES,
   EVENT_TYPE_LABELS,
@@ -16,6 +14,8 @@ export type NewEventState = {
   fieldErrors?: Record<string, string>;
   /** What the user typed, so a failed submit does not clear the form */
   values?: Record<string, string>;
+  /** Set once an update has actually saved, so the caller can react */
+  success?: boolean;
 };
 
 const FIELDS = [
@@ -47,10 +47,13 @@ function isHttpUrl(value: string) {
   }
 }
 
-export async function createEvent(
-  _previous: NewEventState,
-  formData: FormData,
-): Promise<NewEventState> {
+/**
+ * Shared by createEvent and updateEvent so the edit form enforces exactly
+ * the same rules as the create form. Returns the raw string `values` (to
+ * repopulate the form on error) alongside the typed `data` ready to send
+ * to the API, and any `fieldErrors`.
+ */
+function validateEventFields(formData: FormData) {
   const text = (key: string) => {
     const value = formData.get(key);
     return typeof value === "string" ? value.trim() : "";
@@ -114,6 +117,32 @@ export async function createEvent(
   )
     fieldErrors.currency = "Choose a currency.";
 
+  const data = {
+    name: values.name,
+    eventType: values.eventType,
+    date: values.date,
+    startTime: values.startTime,
+    endTime: values.endTime,
+    timezone: values.timezone,
+    location: values.location,
+    description: values.description,
+    expectedAttendance,
+    targetAttendance,
+    registrationUrl: values.registrationUrl || null,
+    ticketPrice,
+    currency: ticketPrice === null ? null : values.currency,
+    isPublic: values.isPublic === "on",
+  };
+
+  return { values, fieldErrors, data };
+}
+
+export async function createEvent(
+  _previous: NewEventState,
+  formData: FormData,
+): Promise<NewEventState> {
+  const { values, fieldErrors, data } = validateEventFields(formData);
+
   if (Object.keys(fieldErrors).length)
     return {
       message: "Check the highlighted fields and try again.",
@@ -124,25 +153,6 @@ export async function createEvent(
   let eventId: string;
   try {
     const organizationId = await currentDeviceUniqueId();
-    // Same validation the API applies, so both entry points agree
-    const data = {
-      name: values.name,
-      eventType: values.eventType,
-      date: values.date,
-      startTime: values.startTime,
-      endTime: values.endTime,
-      timezone: values.timezone,
-      location: values.location,
-      description: values.description,
-      expectedAttendance,
-      targetAttendance,
-      registrationUrl: values.registrationUrl || null,
-      ticketPrice,
-      currency: ticketPrice === null ? null : values.currency,
-      isPublic: values.isPublic === "on",
-      organizationId,
-    };
-
     const response = await fetch("http://localhost:3000/api/events", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -159,4 +169,54 @@ export async function createEvent(
   }
 
   redirect(`/events/${eventId}`);
+}
+
+/**
+ * Bind eventId and organizationId before passing this to useActionState,
+ * e.g. updateEvent.bind(null, event.id, organizationId). Unlike
+ * createEvent it never redirects: the edit form lives in a modal over the
+ * details page, so a successful save just reports `success` and lets the
+ * caller close the modal and re-fetch the event.
+ */
+export async function updateEvent(
+  eventId: string,
+  organizationId: string,
+  _previous: NewEventState,
+  formData: FormData,
+): Promise<NewEventState> {
+  const { values, fieldErrors, data } = validateEventFields(formData);
+
+  if (Object.keys(fieldErrors).length)
+    return {
+      message: "Check the highlighted fields and try again.",
+      fieldErrors,
+      values,
+    };
+
+  try {
+    const response = await fetch(
+      `http://localhost:3000/api/events/${eventId}?orgId=${organizationId}`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      },
+    );
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      return {
+        message:
+          body?.error ?? "We couldn't save the changes. Please try again.",
+        values,
+      };
+    }
+  } catch (error) {
+    console.error("updateEvent failed", error);
+    return {
+      message: "We couldn't save the changes. Please try again.",
+      values,
+    };
+  }
+
+  return { values, success: true };
 }

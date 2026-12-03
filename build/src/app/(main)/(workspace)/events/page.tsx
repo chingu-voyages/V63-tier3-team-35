@@ -13,7 +13,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { currentDeviceUniqueId } from "@/lib/auth/ui";
 
-type EventRow = {
+export type EventRow = {
   id: string;
   name: string;
   eventType: string;
@@ -25,6 +25,9 @@ type EventRow = {
   targetAttendance: number;
   status: string;
   isPublic: boolean;
+  registrationUrl: string | null;
+  ticketPrice: number | null;
+  currency: string | null;
   _count: { attendees: number };
 };
 
@@ -144,7 +147,17 @@ export default function EventsPage() {
         }
       }
     } else {
-      fetchEvents(null);
+      // No ?mode=guest doesn't mean there's no workspace: this browser's
+      // device id may already own events from an earlier visit, so look
+      // those up first and only fall back to the org-less (public) fetch
+      // when there's genuinely no device id to key off.
+      checkUserDeviceId().then((deviceId) => {
+        if (deviceId && deviceId !== "unknown-device-id") {
+          fetchEvents(deviceId);
+        } else {
+          fetchEvents(null);
+        }
+      });
     }
   }, [accessMode]);
 

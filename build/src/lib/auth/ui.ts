@@ -14,6 +14,5 @@ export async function currentDeviceUniqueId() {
     localStorage.setItem("currentDeviceUniqueId", visitorId);
   }
 
-  console.log("currentDeviceUniqueId: ", visitorId);
   return visitorId ?? "unknown-device-id";
 }

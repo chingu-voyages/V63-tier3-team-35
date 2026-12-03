@@ -1,5 +1,7 @@
+"use client";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { Suspense } from "react";
 
 export default function MainLayout({
   children,
@@ -8,9 +10,11 @@ export default function MainLayout({
 }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <Header />
-      <main className="flex w-full flex-1">{children}</main>
-      <Footer />
+      <Suspense fallback="Loading...">
+        <Header />
+        <main className="flex w-full flex-1">{children}</main>
+        <Footer />
+      </Suspense>
     </div>
   );
 }
