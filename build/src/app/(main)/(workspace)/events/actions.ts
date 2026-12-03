@@ -153,7 +153,7 @@ export async function createEvent(
   let eventId: string;
   try {
     const organizationId = await currentDeviceUniqueId();
-    const response = await fetch("http://localhost:3000/api/events", {
+    const response = await fetch(`${process.env.SITE_URL}/api/events`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...data, organizationId }),
