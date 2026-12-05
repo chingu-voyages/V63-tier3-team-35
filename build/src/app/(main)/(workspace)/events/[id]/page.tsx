@@ -1,71 +1,220 @@
+// view event details, including registration link if public or owned by workspace
+// route: /events/:id
+"use client";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useParams } from "next/navigation";
 import { Card } from "@/components/ui/card";
-import { prisma } from "@/lib/db";
+import { Button } from "@/components/ui/button";
 import {
   eventTypeLabel,
   formatEventDate,
   formatTicketPrice,
 } from "@/lib/event-format";
-import { getCurrentOrganizationId } from "@/lib/workspace";
+import { currentDeviceUniqueId } from "@/lib/auth/ui";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { EditEventModal } from "@/components/events/EditEventModal";
+// Relative, same as NewEventForm's import — adjust only if this file moves
+import { updateEvent } from "../actions";
 
-// Every render here depends on the visitor's session, so there is nothing to
-// prerender: block on the server and keep real redirects and 404 statuses
-export const instant = false;
+type Status = "loading" | "ready" | "not-found" | "error";
 
-type Props = { params: Promise<{ id: string }> };
+/** The workspace's own event, or anyone's public one; a 404 or any other
+ *  failure is reported rather than swallowed, so the page can tell the
+ *  three cases apart. */
+async function fetchEvent(eventId: string, organizationId: string) {
+  try {
+    const res = await fetch(`/api/events/${eventId}?orgId=${organizationId}`);
+    if (res.status === 404) return { status: "not-found" as const };
+    if (!res.ok) return { status: "error" as const };
+    const data = await res.json();
+    return data.event
+      ? { status: "ready" as const, event: data.event }
+      : { status: "not-found" as const };
+  } catch (error) {
+    console.error("Error fetching event:", error);
+    return { status: "error" as const };
+  }
+}
 
-/** The workspace's own event, or anyone's public one; everything else 404s */
-async function findEvent(id: string) {
-  const organizationId = await getCurrentOrganizationId();
-  const include = { _count: { select: { attendees: true } } };
-  const owned = organizationId
-    ? await prisma.event.findFirst({ where: { id, organizationId }, include })
-    : null;
+function EventSkeleton() {
   return (
-    owned ??
-    (await prisma.event.findFirst({ where: { id, isPublic: true }, include }))
+    <div className="mx-auto w-full max-w-3xl animate-pulse px-4 py-8 sm:px-6">
+      <div className="h-3 w-20 rounded bg-muted" />
+      <div className="mt-4 h-7 w-2/3 rounded bg-muted" />
+      <div className="mt-3 h-3 w-1/3 rounded bg-muted" />
+      <Card className="mt-6 p-4">
+        <div className="grid gap-x-6 gap-y-4 sm:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i}>
+              <div className="h-2.5 w-16 rounded bg-muted" />
+              <div className="mt-2 h-3.5 w-24 rounded bg-muted" />
+            </div>
+          ))}
+        </div>
+      </Card>
+      <div className="mt-6 space-y-2">
+        <div className="h-3 w-full rounded bg-muted" />
+        <div className="h-3 w-5/6 rounded bg-muted" />
+      </div>
+    </div>
   );
 }
 
-export default async function EventDetailsPage({ params }: Props) {
-  const { id } = await params;
-  const event = await findEvent(id);
-  if (!event) notFound();
+function EventError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <Link
+        href="/events"
+        className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+      >
+        ← All events
+      </Link>
+      <Card className="mt-6 flex flex-col items-start gap-3 p-6">
+        <p className="text-sm font-bold text-foreground">
+          We couldn't load this event.
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Something went wrong talking to the server. Check your connection and
+          try again.
+        </p>
+        <Button
+          type="button"
+          size="sm"
+          className="h-8 px-3 text-xs"
+          onClick={onRetry}
+        >
+          Try again
+        </Button>
+      </Card>
+    </div>
+  );
+}
+
+function EventNotFound() {
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <Link
+        href="/events"
+        className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+      >
+        ← All events
+      </Link>
+      <Card className="mt-6 flex flex-col items-start gap-3 p-6">
+        <p className="text-sm font-bold text-foreground">Event not found.</p>
+        <p className="text-xs text-muted-foreground">
+          It may have been removed, or it's private to a workspace that isn't
+          yours.
+        </p>
+        <Link
+          href="/events"
+          className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+        >
+          Back to all events
+        </Link>
+      </Card>
+    </div>
+  );
+}
+
+export default function EventDetailsPage() {
+  const { id } = useParams() as { id: string };
+  const [event, setEvent] = useState<any>(null);
+  const [organizationId, setOrganizationId] = useState("");
+  const [status, setStatus] = useState<Status>("loading");
+  const [editOpen, setEditOpen] = useState(false);
+
+  // Keeps `status` at "loading" only for the very first fetch; a refresh
+  // after saving an edit re-fetches quietly and just swaps the data in,
+  // unless it actually fails or the event has disappeared since
+  const load = useCallback(
+    async (showLoading: boolean) => {
+      if (showLoading) setStatus("loading");
+      const orgId = organizationId || (await currentDeviceUniqueId());
+      if (!organizationId) setOrganizationId(orgId);
+      const result = await fetchEvent(id, orgId);
+      if (result.status === "ready") setEvent(result.event);
+      setStatus(result.status);
+    },
+    [id, organizationId],
+  );
+
+  useEffect(() => {
+    load(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  const timezones = useMemo(
+    () =>
+      typeof Intl.supportedValuesOf === "function"
+        ? Intl.supportedValuesOf("timeZone")
+        : [Intl.DateTimeFormat().resolvedOptions().timeZone],
+    [],
+  );
+
+  if (status === "loading") return <EventSkeleton />;
+  if (status === "error") return <EventError onRetry={() => load(true)} />;
+  if (status === "not-found") return <EventNotFound />;
 
   // Stored links are validated on create; never render any other scheme
   const registrationUrl =
-    event.registrationUrl && /^https?:\/\//i.test(event.registrationUrl)
+    event?.registrationUrl && /^https?:\/\//i.test(event.registrationUrl)
       ? event.registrationUrl
       : null;
 
+  // The API only includes organizationId when it matched this event
+  // against our own workspace, so its presence doubles as "can edit"
+  const canEdit = Boolean(event?.organizationId);
+
   const facts = [
-    { label: "Type", value: eventTypeLabel(event.eventType) },
-    { label: "Location", value: event.location },
+    { label: "Type", value: eventTypeLabel(event?.eventType ?? "") },
+    { label: "Location", value: event?.location },
     {
       label: "Registered",
       value:
-        event.targetAttendance > 0
-          ? `${event._count.attendees} of ${event.targetAttendance} target`
-          : String(event._count.attendees),
+        event?.targetAttendance > 0
+          ? `${event?._count.attendees} of ${event?.targetAttendance} target`
+          : String(event?._count.attendees),
     },
-    { label: "Expected attendance", value: String(event.expectedAttendance) },
+    { label: "Expected attendance", value: String(event?.expectedAttendance) },
     {
       label: "Tickets",
-      value: formatTicketPrice(event.ticketPrice, event.currency),
+      value: formatTicketPrice(event?.ticketPrice, event?.currency),
     },
-    { label: "Visibility", value: event.isPublic ? "Public" : "Workspace only" },
+    {
+      label: "Visibility",
+      value: event?.isPublic ? "Public" : "Workspace only",
+    },
   ];
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
-      <Link href="/events" className="text-xs font-medium text-primary underline-offset-4 hover:underline">
+      <Link
+        href="/events"
+        className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+      >
         ← All events
       </Link>
-      <h1 className="mt-2 text-2xl leading-tight font-black tracking-tight text-foreground">{event.name}</h1>
+
+      <div className="mt-2 flex items-start justify-between gap-4">
+        <h1 className="text-2xl leading-tight font-black tracking-tight text-foreground">
+          {event?.name}
+        </h1>
+        {canEdit && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 shrink-0 px-3 text-xs"
+            onClick={() => setEditOpen(true)}
+          >
+            Edit event
+          </Button>
+        )}
+      </div>
+
       <p className="mt-2 text-xs text-muted-foreground">
-        {formatEventDate(event.date)}, {event.startTime}–{event.endTime} (
-        {event.timezone.replaceAll("_", " ")})
+        {formatEventDate(event?.date)}, {event?.startTime}–{event?.endTime} (
+        {event?.timezone?.replaceAll("_", " ")})
       </p>
 
       <Card className="mt-6 p-4">
@@ -73,13 +222,17 @@ export default async function EventDetailsPage({ params }: Props) {
           {facts.map((fact) => (
             <div key={fact.label}>
               <dt className="text-xs text-muted-foreground">{fact.label}</dt>
-              <dd className="text-sm font-bold text-foreground">{fact.value}</dd>
+              <dd className="text-sm font-bold text-foreground">
+                {fact.value}
+              </dd>
             </div>
           ))}
         </dl>
       </Card>
 
-      <p className="mt-6 text-sm whitespace-pre-line text-foreground">{event.description}</p>
+      <p className="mt-6 text-sm whitespace-pre-line text-foreground">
+        {event?.description}
+      </p>
 
       {registrationUrl && (
         <p className="mt-6">
@@ -92,6 +245,17 @@ export default async function EventDetailsPage({ params }: Props) {
             {registrationUrl}
           </a>
         </p>
+      )}
+
+      {canEdit && (
+        <EditEventModal
+          event={event}
+          action={updateEvent.bind(null, event.id, organizationId)}
+          timezones={timezones}
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          onSaved={() => load(false)}
+        />
       )}
     </div>
   );

@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
+import { createId } from "@paralleldrive/cuid2";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
@@ -43,6 +44,46 @@ export const auth = betterAuth({
       }
     : {}),
 });
+
+async function createGuestOrganization(organizationId: string | null) {
+  const newOrganization = await prisma.organization.create({
+    data: {
+      id: organizationId ?? createId(),
+      name: "Guest workspace",
+      isGuest: true,
+      createdAt: new Date(),
+      events: undefined,
+      userId: null,
+      sessions: undefined,
+    },
+  });
+  return newOrganization;
+}
+
+export async function validateOrganizationId({
+  organizationId = null,
+  createIfMissing = false,
+}) {
+  if (organizationId !== null && organizationId !== undefined) {
+    const idTaken = await prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true },
+    });
+    if (idTaken) return organizationId;
+    else if (!idTaken && createIfMissing) {
+      return (await createGuestOrganization(organizationId)).id;
+    } else {
+      throw new Error("ID not found & Not allowed to create a organization.");
+    }
+  } else {
+    if (createIfMissing) {
+      return (await createGuestOrganization(null)).id;
+    }
+    throw new Error(
+      " Not creating new organization for null or undefined organizationId.",
+    );
+  }
+}
 
 export async function getOrganizationId() {
   const session = await auth.api.getSession({ headers: await headers() });

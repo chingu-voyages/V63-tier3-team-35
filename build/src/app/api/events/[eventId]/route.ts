@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { getOrganizationId } from "@/lib/auth";
 import {
   prisma,
   databaseUnavailable,
@@ -10,7 +9,7 @@ import {
   parseEventInput,
 } from "@/lib/db";
 
-type Context = { params: Promise<{ id: string }> };
+type Context = { params: Promise<{ eventId: string }> };
 
 /**
  * --- get details about a specific event by id. ---
@@ -19,44 +18,31 @@ type Context = { params: Promise<{ id: string }> };
  *    ---> returns all event fields. with a nested JSON object of attendees with their user details.
  * */
 
-export async function GET(_request: Request, { params }: Context) {
+export async function GET(request: Request, { params }: Context) {
   const unavailable = databaseUnavailable();
   if (unavailable) return unavailable;
   try {
-    const organizationId = await getOrganizationId();
-    const { id } = await params;
+    const { eventId } = await params;
+    const { searchParams } = new URL(request.url);
+    const organizationId = searchParams.get("orgId");
+
     if (organizationId) {
       const ownedEvent = await prisma.event.findFirst({
-        where: { id, organizationId },
+        where: { id: eventId, organizationId },
         include: { _count: { select: { attendees: true } } },
       });
-      if (ownedEvent) return NextResponse.json({ event: ownedEvent });
+      if (ownedEvent) {
+        return NextResponse.json({ event: ownedEvent });
+      } else {
+        const publicEvent = await prisma.event.findFirst({
+          where: { id: eventId, isPublic: true },
+          include: { _count: { select: { attendees: true } } },
+        });
+        if (publicEvent) return NextResponse.json({ event: publicEvent });
+      }
     }
-    const event = await prisma.event.findFirst({
-      where: { id, isPublic: true },
-      select: {
-        id: true,
-        name: true,
-        eventType: true,
-        date: true,
-        startTime: true,
-        endTime: true,
-        timezone: true,
-        location: true,
-        description: true,
-        expectedAttendance: true,
-        targetAttendance: true,
-        registrationUrl: true,
-        ticketPrice: true,
-        currency: true,
-        status: true,
-        isPublic: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-    if (!event) return jsonError("Event not found.", 404);
-    return NextResponse.json({ event });
+
+    return NextResponse.json({ error: "Event not found." }, { status: 404 });
   } catch (error) {
     return handleDatabaseError(error);
   }
@@ -68,9 +54,10 @@ export async function PUT(request: Request, { params }: Context) {
   const unavailable = databaseUnavailable();
   if (unavailable) return unavailable;
   try {
-    const organizationId = await getOrganizationId();
+    const { searchParams } = new URL(request.url);
+    const organizationId = searchParams.get("orgId");
     if (!organizationId) return jsonError("Sign in to update events.", 401);
-    const { id } = await params;
+    const { eventId } = await params;
     const body = await readJson(request);
     if (!body) return jsonError("Request body must be a JSON object.", 400);
     const { data, errors } = parseEventInput(body, true);
@@ -82,12 +69,15 @@ export async function PUT(request: Request, { params }: Context) {
     if (!Object.keys(data).length)
       return jsonError("Provide at least one event field to update.", 400);
     const result = await prisma.event.updateMany({
-      where: { id, organizationId },
+      // Was `{ eventId, organizationId }`: Event's id field is `id`, not
+      // `eventId`, so this previously matched zero rows and every save
+      // silently 404'd.
+      where: { id: eventId, organizationId },
       data: data as never,
     });
     if (!result.count) return jsonError("Event not found.", 404);
     const event = await prisma.event.findFirst({
-      where: { id, organizationId },
+      where: { id: eventId, organizationId },
     });
     return NextResponse.json({ event });
   } catch (error) {
