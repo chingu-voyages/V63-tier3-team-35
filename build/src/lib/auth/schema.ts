@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+export const PROMO_SOURCE_OPTIONS = [
+  "Email",
+  "Social media",
+  "Referral",
+  "Website",
+  "Other",
+] as const;
+
 export const loginSchema = z.object({
   email: z
     .string()
@@ -27,6 +35,9 @@ export const signupSchema = z
     terms: z
       .boolean()
       .refine((v) => v, "You must agree to the Terms and Privacy Policy"),
+    referralSource: z
+      .union([z.enum(PROMO_SOURCE_OPTIONS), z.literal("")])
+      .optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match.",
