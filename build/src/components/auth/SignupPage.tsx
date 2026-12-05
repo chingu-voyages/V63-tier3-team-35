@@ -2,12 +2,22 @@
 
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
-import { FormField } from "@/components/FormField/FormField";
-
 import { useForm } from "react-hook-form";
+
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+
+import { Controller } from "react-hook-form";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/FormField/FormField";
 
 import { signupSchema } from "@/lib/auth/schema";
 
@@ -18,11 +28,13 @@ export const SignupPage = () => {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
+    control,
   } = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
       name: "",
       email: "",
+      referralSource: "",
       password: "",
       confirmPassword: "",
       terms: false,
@@ -30,7 +42,12 @@ export const SignupPage = () => {
   });
 
   const onSubmit = async (data: SignupFormValues) => {
-    console.log(data);
+    const payload = {
+      ...data,
+      referralSource: data.referralSource || "Unknown",
+    };
+
+    console.log(payload);
     // TODO: Add signup API request
   };
 
@@ -90,6 +107,41 @@ export const SignupPage = () => {
               registration={register("confirmPassword")}
               error={errors.confirmPassword?.message}
             />
+
+            <div className="space-y-1 mb-6">
+              <Label
+                htmlFor="referralSource"
+                className="text-sm font-medium gap-1"
+              >
+                How did you hear about us?
+                <span className="text-xs text-muted-foreground">
+                  (Optional)
+                </span>
+              </Label>
+
+              <Controller
+                name="referralSource"
+                control={control}
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger
+                      id="referralSource"
+                      className="h-10 w-full rounded-md bg-background px-2.5 text-xs"
+                    >
+                      <SelectValue placeholder="Select an option" />
+                    </SelectTrigger>
+
+                    <SelectContent>
+                      <SelectItem value="Email">Email</SelectItem>
+                      <SelectItem value="Social media">Social media</SelectItem>
+                      <SelectItem value="Referral">Referral</SelectItem>
+                      <SelectItem value="Website">Website</SelectItem>
+                      <SelectItem value="Other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
 
             <div>
               <label className="flex cursor-pointer items-start gap-2 text-sm text-muted-foreground">
