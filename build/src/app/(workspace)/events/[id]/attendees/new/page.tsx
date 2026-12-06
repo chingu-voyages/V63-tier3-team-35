@@ -5,6 +5,10 @@ import Link from "next/link";
 
 export const metadata: Metadata = { title: "Add attendee · Eventrix" };
 
+// The page is built from the event id in the URL, so there is nothing to
+// prerender: block on the server, as events/new does
+export const instant = false;
+
 export default async function NewAttendeePage({
     params,
 }: {

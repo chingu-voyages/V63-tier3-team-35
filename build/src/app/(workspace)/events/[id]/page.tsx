@@ -13,6 +13,7 @@ import {
 import { currentDeviceUniqueId } from "@/lib/auth/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EditEventModal } from "@/components/events/EditEventModal";
+import { AttendeeList } from "@/components/events/AttendeeList";
 // Relative, same as NewEventForm's import — adjust only if this file moves
 import { updateEvent } from "../actions";
 
@@ -212,25 +213,6 @@ export default function EventDetailsPage() {
         )}
       </div>
 
-      {canEdit && (
-          <section className="mt-8 border-t border-border pt-5">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="text-sm leading-tight font-black text-foreground">
-                Attendees
-              </h2>
-              <Link
-                href={`/events/${id}/attendees/new`}
-                className={buttonVariants({ size: "sm", className: "h-8 px-3 text-xs" })}
-              >
-                Add attendee
-              </Link>
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {event?._count.attendees} registered
-            </p>
-          </section>
-        )}
-
       <p className="mt-2 text-xs text-muted-foreground">
         {formatEventDate(event?.date)}, {event?.startTime}–{event?.endTime} (
         {event?.timezone?.replaceAll("_", " ")})
@@ -264,6 +246,29 @@ export default function EventDetailsPage() {
             {registrationUrl}
           </a>
         </p>
+      )}
+
+      {canEdit && (
+        <section className="mt-8 border-t border-border pt-5">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-sm leading-tight font-black text-foreground">
+              Attendees
+              <span className="ml-2 font-normal text-muted-foreground">
+                {event?._count.attendees} registered
+              </span>
+            </h2>
+            <Link
+              href={`/events/${id}/attendees/new`}
+              className={buttonVariants({
+                size: "sm",
+                className: "h-8 shrink-0 px-3 text-xs",
+              })}
+            >
+              Add attendee
+            </Link>
+          </div>
+          <AttendeeList eventId={id} organizationId={organizationId} />
+        </section>
       )}
 
       {canEdit && (

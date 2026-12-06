@@ -324,6 +324,13 @@ export function createJsonDbClient() {
         const ids = new Set(where.id.in);
         return store.users.filter((u) => ids.has(u.id)).map((u) => ({ ...u }));
       },
+      async update({ where, data }: { where: { id: string }; data: any }) {
+        const store = getStore();
+        const user = store.users.find((u) => u.id === where.id);
+        if (!user) throw new JsonDbError("P2025", "Record not found.");
+        Object.assign(user, data);
+        return { ...user };
+      },
       async delete({ where }: { where: { id: string } }) {
         const store = getStore();
         const index = store.users.findIndex((u) => u.id === where.id);
@@ -338,6 +345,39 @@ export function createJsonDbClient() {
     // a cascade with. deleteUser() in lib/db/index.ts is this store's only
     // enforcement of "deleting a user evicts them from every event".
     attendee: {
+      // `data.event` (the relation connect the real Prisma client needs) is
+      // ignored: this store links an attendee to its event by eventId alone.
+      async create({ data }: { data: any }) {
+        const store = getStore();
+        const row: AttendeeRow = {
+          id: randomUUID(),
+          eventId: data.eventId,
+          userId: data.userId,
+          registrationId: data.registrationId,
+          attendeeRole: data.attendeeRole ?? null,
+          promoSourceCode: data.promoSourceCode ?? null,
+          promoSourceOther: data.promoSourceOther ?? null,
+          registeredAt: new Date().toISOString(),
+        };
+        store.attendees.push(row);
+        return { ...row };
+      },
+      async findMany({ where, orderBy }: { where?: any; orderBy?: any }) {
+        const store = getStore();
+        const matches = store.attendees.filter((a) => matchWhere(a, where));
+        return applyOrderBy(matches, orderBy).map((a) => ({ ...a }));
+      },
+      async findFirst({ where }: { where?: any }) {
+        const match = getStore().attendees.find((a) => matchWhere(a, where));
+        return match ? { ...match } : null;
+      },
+      async update({ where, data }: { where: { id: string }; data: any }) {
+        const store = getStore();
+        const row = store.attendees.find((a) => a.id === where.id);
+        if (!row) throw new JsonDbError("P2025", "Record not found.");
+        Object.assign(row, data);
+        return { ...row };
+      },
       async deleteMany({ where }: { where?: any }) {
         const store = getStore();
         const before = store.attendees.length;
