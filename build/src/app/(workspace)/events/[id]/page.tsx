@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   eventTypeLabel,
   formatEventDate,
@@ -211,6 +211,25 @@ export default function EventDetailsPage() {
           </Button>
         )}
       </div>
+
+      {canEdit && (
+          <section className="mt-8 border-t border-border pt-5">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="text-sm leading-tight font-black text-foreground">
+                Attendees
+              </h2>
+              <Link
+                href={`/events/${id}/attendees/new`}
+                className={buttonVariants({ size: "sm", className: "h-8 px-3 text-xs" })}
+              >
+                Add attendee
+              </Link>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {event?._count.attendees} registered
+            </p>
+          </section>
+        )}
 
       <p className="mt-2 text-xs text-muted-foreground">
         {formatEventDate(event?.date)}, {event?.startTime}–{event?.endTime} (
