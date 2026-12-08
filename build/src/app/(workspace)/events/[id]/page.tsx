@@ -162,9 +162,10 @@ export default function EventDetailsPage() {
       ? event.registrationUrl
       : null;
 
-  // The API only includes organizationId when it matched this event
-  // against our own workspace, so its presence doubles as "can edit"
-  const canEdit = Boolean(event?.organizationId);
+  // Public events from other workspaces come back with their owner's
+  // organizationId too, so only an exact match means "ours to edit"
+  const canEdit =
+    Boolean(organizationId) && event?.organizationId === organizationId;
 
   const facts = [
     { label: "Type", value: eventTypeLabel(event?.eventType ?? "") },
