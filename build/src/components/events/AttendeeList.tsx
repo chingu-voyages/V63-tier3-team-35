@@ -1,19 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { dangerText } from "@/components/events/EventFormFields";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { dangerText, input } from "@/components/events/EventFormFields";
 import {
   ATTENDEE_ROLE_LABELS,
+  setCheckIn,
   type AttendeeRecord,
 } from "@/app/(workspace)/events/[id]/attendees/actions";
 
 type Props = { eventId: string; organizationId: string };
 
-/** The event's registration list, with each attendee's ID and an edit link */
+type Notice = { attendeeId: string; text: string; isError: boolean };
+
+const rowButton = "h-8 px-3 text-xs";
+
+function formatCheckInTime(iso: string) {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+/**
+ * The event's registration list: search by name or registration ID, check
+ * attendees in (or undo it), and open each one for editing.
+ */
 export function AttendeeList({ eventId, organizationId }: Props) {
   const [attendees, setAttendees] = useState<AttendeeRecord[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState("");
+  // Attendees with a check-in request in flight: their button is disabled so
+  // a double click cannot send a second one
+  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
     if (!organizationId) return;
@@ -33,6 +57,55 @@ export function AttendeeList({ eventId, organizationId }: Props) {
     };
   }, [eventId, organizationId]);
 
+  const matches = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!attendees || !term) return attendees ?? [];
+    return attendees.filter(
+      (attendee) =>
+        attendee.user?.fullName.toLowerCase().includes(term) ||
+        attendee.registrationId.toLowerCase().includes(term),
+    );
+  }, [attendees, query]);
+
+  async function toggleCheckIn(attendee: AttendeeRecord) {
+    if (pendingIds.has(attendee.id)) return;
+    const checkingIn = !attendee.checkIn;
+    setPendingIds((ids) => new Set(ids).add(attendee.id));
+    setNotice(null);
+
+    const result = await setCheckIn(
+      eventId,
+      attendee.id,
+      organizationId,
+      checkingIn,
+    );
+
+    setPendingIds((ids) => {
+      const next = new Set(ids);
+      next.delete(attendee.id);
+      return next;
+    });
+    if ("error" in result)
+      return setNotice({
+        attendeeId: attendee.id,
+        text: result.error,
+        isError: true,
+      });
+
+    setAttendees(
+      (list) =>
+        list?.map((item) =>
+          item.id === attendee.id ? { ...item, checkIn: result.checkIn } : item,
+        ) ?? null,
+    );
+    if (result.duplicate && result.checkIn)
+      setNotice({
+        attendeeId: attendee.id,
+        text: `Already checked in at ${formatCheckInTime(result.checkIn.checkedInAt)}. No second check-in was recorded.`,
+        isError: false,
+      });
+  }
+
   if (failed)
     return (
       <p role="alert" className={`mt-3 text-xs font-medium ${dangerText}`}>
@@ -50,46 +123,112 @@ export function AttendeeList({ eventId, organizationId }: Props) {
       </p>
     );
 
+  const checkedInCount = attendees.filter((a) => a.checkIn).length;
+
   return (
-    <ul className="mt-3 divide-y divide-border rounded-md border border-border">
-      {attendees.map((attendee) => {
-        const role =
-          ATTENDEE_ROLE_LABELS[
-            attendee.attendeeRole as keyof typeof ATTENDEE_ROLE_LABELS
-          ];
-        const details = [attendee.user?.email, attendee.user?.city, role]
-          .filter(Boolean)
-          .join(" · ");
-        return (
-          <li
-            key={attendee.id}
-            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2.5"
-          >
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-foreground">
-                {attendee.user?.fullName ?? "Unknown attendee"}
-              </p>
-              {details && (
-                <p className="truncate text-xs text-muted-foreground">
-                  {details}
-                </p>
-              )}
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="font-mono text-xs text-muted-foreground">
-                {attendee.registrationId}
-              </span>
-              <Link
-                href={`/events/${eventId}/attendees/${attendee.id}/edit`}
-                aria-label={`Edit ${attendee.user?.fullName ?? "attendee"}`}
-                className="text-xs font-medium text-primary underline-offset-4 hover:underline"
-              >
-                Edit
-              </Link>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="mt-3">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div className="w-full sm:max-w-xs">
+          <Label htmlFor="attendee-search" className="text-xs font-bold">
+            Search attendees
+          </Label>
+          <Input
+            id="attendee-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Name or registration ID, e.g. REG-4F2A9C1B"
+            autoComplete="off"
+            className={`${input} mt-1.5`}
+          />
+        </div>
+        <p className="text-xs text-muted-foreground" aria-live="polite">
+          {query.trim()
+            ? `${matches.length} of ${attendees.length} shown · `
+            : ""}
+          {checkedInCount} of {attendees.length} checked in
+        </p>
+      </div>
+
+      {!matches.length ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          No attendee matches &ldquo;{query.trim()}&rdquo;. Check the spelling
+          or search by registration ID.
+        </p>
+      ) : (
+        <ul className="mt-3 divide-y divide-border rounded-md border border-border">
+          {matches.map((attendee) => {
+            const name = attendee.user?.fullName ?? "Unknown attendee";
+            const role =
+              ATTENDEE_ROLE_LABELS[
+                attendee.attendeeRole as keyof typeof ATTENDEE_ROLE_LABELS
+              ];
+            const details = [attendee.user?.email, attendee.user?.city, role]
+              .filter(Boolean)
+              .join(" · ");
+            const checkIn = attendee.checkIn ?? null;
+            const pending = pendingIds.has(attendee.id);
+            return (
+              <li key={attendee.id} className="px-3 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2 text-sm font-bold text-foreground">
+                      <span className="truncate">{name}</span>
+                      {checkIn && (
+                        <Badge variant="secondary">
+                          Checked in {formatCheckInTime(checkIn.checkedInAt)}
+                        </Badge>
+                      )}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      <span className="font-mono">
+                        {attendee.registrationId}
+                      </span>
+                      {details && ` · ${details}`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={checkIn ? "ghost" : "default"}
+                      className={rowButton}
+                      disabled={pending}
+                      aria-label={`${checkIn ? "Undo check-in for" : "Check in"} ${name}`}
+                      onClick={() => toggleCheckIn(attendee)}
+                    >
+                      {pending
+                        ? "Saving…"
+                        : checkIn
+                          ? "Undo check-in"
+                          : "Check in"}
+                    </Button>
+                    <Link
+                      href={`/events/${eventId}/attendees/${attendee.id}/edit`}
+                      aria-label={`Edit ${name}`}
+                      className={buttonVariants({
+                        variant: "outline",
+                        size: "sm",
+                        className: rowButton,
+                      })}
+                    >
+                      Edit
+                    </Link>
+                  </div>
+                </div>
+                {notice?.attendeeId === attendee.id && (
+                  <p
+                    role={notice.isError ? "alert" : "status"}
+                    className={`mt-1.5 text-xs font-medium ${notice.isError ? dangerText : "text-muted-foreground"}`}
+                  >
+                    {notice.text}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }

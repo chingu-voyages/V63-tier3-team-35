@@ -48,6 +48,18 @@ function Form({ eventId, organizationId, onAddAnother }: FormProps) {
           >
             Add another
           </Button>
+          {state.attendeeId && (
+            <Link
+              href={`/events/${eventId}/attendees/${state.attendeeId}/edit`}
+              className={buttonVariants({
+                variant: "outline",
+                size: "lg",
+                className: "h-10 px-5 text-xs",
+              })}
+            >
+              Edit attendee
+            </Link>
+          )}
           <Link
             href={`/events/${eventId}`}
             className={buttonVariants({
