@@ -9,6 +9,7 @@ import {
   rejectCrossOrigin,
   parseAttendeeInput,
   attachAttendeeUsers,
+  attachCheckIns,
 } from "@/lib/db";
 
 type Context = { params: Promise<{ eventId: string }> };
@@ -19,7 +20,8 @@ const EMAIL = /^\S+@\S+\.\S+$/;
  * /events/:eventId/attendees
  *
  *  - GET  ?orgId=<id>  -> the event's attendees, newest first, each with its
- *                         `user` (name, email, city, company) attached
+ *                         `user` (name, email, city, company) and `checkIn`
+ *                         (null until they are checked in) attached
  *  - POST ?orgId=<id>  -> registers one attendee; the registration ID is
  *                         generated here and returned
  *
@@ -48,7 +50,10 @@ export async function GET(request: Request, { params }: Context) {
       where: { eventId },
       orderBy: { registeredAt: "desc" },
     });
-    const attendees = await attachAttendeeUsers(prisma, rows);
+    const attendees = await attachAttendeeUsers(
+      prisma,
+      await attachCheckIns(prisma, rows),
+    );
     return NextResponse.json({ attendees });
   } catch (error) {
     return handleDatabaseError(error);

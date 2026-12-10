@@ -51,6 +51,12 @@ interface AttendeeRow {
   registeredAt: string;
 }
 
+interface CheckInRow {
+  id: string;
+  attendeeId: string;
+  checkedInAt: string;
+}
+
 interface EventRow {
   id: string;
   organizationId: string;
@@ -79,6 +85,7 @@ interface Store {
   events: EventRow[];
   users: UserRow[];
   attendees: AttendeeRow[];
+  checkIns: CheckInRow[];
 }
 
 function emptyStore(): Store {
@@ -88,6 +95,7 @@ function emptyStore(): Store {
     events: [],
     users: [],
     attendees: [],
+    checkIns: [],
   };
 }
 
@@ -106,6 +114,7 @@ function loadSeed(): Store {
     events: raw.events ?? [],
     users: raw.users ?? [],
     attendees: raw.attendees ?? [],
+    checkIns: raw.checkIns ?? [],
   };
 }
 
@@ -382,7 +391,52 @@ export function createJsonDbClient() {
         const store = getStore();
         const before = store.attendees.length;
         store.attendees = store.attendees.filter((a) => !matchWhere(a, where));
+        // Mirrors CheckIn's ON DELETE CASCADE in schema.prisma
+        const remaining = new Set(store.attendees.map((a) => a.id));
+        store.checkIns = store.checkIns.filter((c) =>
+          remaining.has(c.attendeeId),
+        );
         return { count: before - store.attendees.length };
+      },
+    },
+
+    // One row per attendee at most: `attendeeId` is unique in schema.prisma,
+    // so a second create fails with P2002 here exactly as it does in Postgres.
+    checkIn: {
+      async findUnique({ where }: { where: { attendeeId: string } }) {
+        const row = getStore().checkIns.find(
+          (c) => c.attendeeId === where.attendeeId,
+        );
+        return row ? { ...row } : null;
+      },
+      async findMany({ where }: { where?: { attendeeId?: { in: string[] } } }) {
+        const store = getStore();
+        if (!where?.attendeeId?.in)
+          return store.checkIns.map((c) => ({ ...c }));
+        const ids = new Set(where.attendeeId.in);
+        return store.checkIns
+          .filter((c) => ids.has(c.attendeeId))
+          .map((c) => ({ ...c }));
+      },
+      async create({ data }: { data: { attendeeId: string } }) {
+        const store = getStore();
+        if (store.checkIns.some((c) => c.attendeeId === data.attendeeId))
+          throw new JsonDbError("P2002", "Record already exists.");
+        const row: CheckInRow = {
+          id: randomUUID(),
+          attendeeId: data.attendeeId,
+          checkedInAt: new Date().toISOString(),
+        };
+        store.checkIns.push(row);
+        return { ...row };
+      },
+      async deleteMany({ where }: { where: { attendeeId: string } }) {
+        const store = getStore();
+        const before = store.checkIns.length;
+        store.checkIns = store.checkIns.filter(
+          (c) => c.attendeeId !== where.attendeeId,
+        );
+        return { count: before - store.checkIns.length };
       },
     },
 
