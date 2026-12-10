@@ -418,6 +418,17 @@ export function createJsonDbClient() {
           .filter((c) => ids.has(c.attendeeId))
           .map((c) => ({ ...c }));
       },
+      // Only the one shape the event route uses: check-ins for an event
+      async count({ where }: { where: { attendee: { eventId: string } } }) {
+        const store = getStore();
+        const attendeeIds = new Set(
+          store.attendees
+            .filter((a) => a.eventId === where.attendee.eventId)
+            .map((a) => a.id),
+        );
+        return store.checkIns.filter((c) => attendeeIds.has(c.attendeeId))
+          .length;
+      },
       async create({ data }: { data: { attendeeId: string } }) {
         const store = getStore();
         if (store.checkIns.some((c) => c.attendeeId === data.attendeeId))

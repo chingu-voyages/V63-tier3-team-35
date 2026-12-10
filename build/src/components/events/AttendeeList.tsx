@@ -4,6 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { dangerText, input } from "@/components/events/EventFormFields";
@@ -13,7 +21,12 @@ import {
   type AttendeeRecord,
 } from "@/app/(workspace)/events/[id]/attendees/actions";
 
-type Props = { eventId: string; organizationId: string };
+type Props = {
+  eventId: string;
+  organizationId: string;
+  /** Called with the number checked in whenever the loaded list changes */
+  onCheckedInCountChange?: (count: number) => void;
+};
 
 type Notice = { attendeeId: string; text: string; isError: boolean };
 
@@ -30,7 +43,11 @@ function formatCheckInTime(iso: string) {
  * The event's registration list: search by name or registration ID, check
  * attendees in (or undo it), and open each one for editing.
  */
-export function AttendeeList({ eventId, organizationId }: Props) {
+export function AttendeeList({
+  eventId,
+  organizationId,
+  onCheckedInCountChange,
+}: Props) {
   const [attendees, setAttendees] = useState<AttendeeRecord[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
@@ -38,6 +55,10 @@ export function AttendeeList({ eventId, organizationId }: Props) {
   // a double click cannot send a second one
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<Notice | null>(null);
+  // Undoing asks first. The attendee is kept after the prompt closes so its
+  // text does not blank out while the dialog animates away.
+  const [undoTarget, setUndoTarget] = useState<AttendeeRecord | null>(null);
+  const [undoOpen, setUndoOpen] = useState(false);
 
   useEffect(() => {
     if (!organizationId) return;
@@ -57,6 +78,11 @@ export function AttendeeList({ eventId, organizationId }: Props) {
     };
   }, [eventId, organizationId]);
 
+  const checkedInCount = attendees?.filter((a) => a.checkIn).length ?? null;
+  useEffect(() => {
+    if (checkedInCount !== null) onCheckedInCountChange?.(checkedInCount);
+  }, [checkedInCount, onCheckedInCountChange]);
+
   const matches = useMemo(() => {
     const term = query.trim().toLowerCase();
     if (!attendees || !term) return attendees ?? [];
@@ -67,9 +93,15 @@ export function AttendeeList({ eventId, organizationId }: Props) {
     );
   }, [attendees, query]);
 
-  async function toggleCheckIn(attendee: AttendeeRecord) {
+  /**
+   * "Check in" stays available on a checked-in attendee: the request still
+   * goes to the server, which refuses it and returns the original record, so
+   * the organizer is told when they were checked in and nothing is recorded
+   * twice. Undoing is its own button, and goes through the confirmation
+   * prompt at the bottom of this component first.
+   */
+  async function changeCheckIn(attendee: AttendeeRecord, checkingIn: boolean) {
     if (pendingIds.has(attendee.id)) return;
-    const checkingIn = !attendee.checkIn;
     setPendingIds((ids) => new Set(ids).add(attendee.id));
     setNotice(null);
 
@@ -122,8 +154,6 @@ export function AttendeeList({ eventId, organizationId }: Props) {
         No one is registered yet. Add your first attendee to start the list.
       </p>
     );
-
-  const checkedInCount = attendees.filter((a) => a.checkIn).length;
 
   return (
     <div className="mt-3">
@@ -188,20 +218,32 @@ export function AttendeeList({ eventId, organizationId }: Props) {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
+                    {checkIn && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className={rowButton}
+                        disabled={pending}
+                        aria-label={`Undo check-in for ${name}`}
+                        onClick={() => {
+                          setUndoTarget(attendee);
+                          setUndoOpen(true);
+                        }}
+                      >
+                        Undo check-in
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       size="sm"
-                      variant={checkIn ? "ghost" : "default"}
+                      variant={checkIn ? "outline" : "default"}
                       className={rowButton}
                       disabled={pending}
-                      aria-label={`${checkIn ? "Undo check-in for" : "Check in"} ${name}`}
-                      onClick={() => toggleCheckIn(attendee)}
+                      aria-label={`Check in ${name}`}
+                      onClick={() => changeCheckIn(attendee, true)}
                     >
-                      {pending
-                        ? "Saving…"
-                        : checkIn
-                          ? "Undo check-in"
-                          : "Check in"}
+                      {pending ? "Saving…" : "Check in"}
                     </Button>
                     <Link
                       href={`/events/${eventId}/attendees/${attendee.id}/edit`}
@@ -229,6 +271,44 @@ export function AttendeeList({ eventId, organizationId }: Props) {
           })}
         </ul>
       )}
+
+      <Dialog open={undoOpen} onOpenChange={setUndoOpen}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>
+              Undo check-in for {undoTarget?.user?.fullName ?? "this attendee"}?
+            </DialogTitle>
+            <DialogDescription>
+              {undoTarget?.checkIn
+                ? `They were checked in at ${formatCheckInTime(undoTarget.checkIn.checkedInAt)}. `
+                : ""}
+              Undoing removes that record and lowers the checked-in count by
+              one. You can check them in again at any time.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-9 px-4 text-xs"
+              onClick={() => setUndoOpen(false)}
+            >
+              Keep checked in
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className="h-9 px-4 text-xs"
+              onClick={() => {
+                setUndoOpen(false);
+                if (undoTarget) changeCheckIn(undoTarget, false);
+              }}
+            >
+              Undo check-in
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

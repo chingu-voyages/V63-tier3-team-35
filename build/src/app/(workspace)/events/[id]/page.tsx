@@ -123,6 +123,9 @@ export default function EventDetailsPage() {
   const [organizationId, setOrganizationId] = useState("");
   const [status, setStatus] = useState<Status>("loading");
   const [editOpen, setEditOpen] = useState(false);
+  // Starts from the event's own count so the figure is there on first paint,
+  // then follows the attendee list as people are checked in or undone
+  const [checkedInCount, setCheckedInCount] = useState<number | null>(null);
 
   // Keeps `status` at "loading" only for the very first fetch; a refresh
   // after saving an edit re-fetches quietly and just swaps the data in,
@@ -133,7 +136,10 @@ export default function EventDetailsPage() {
       const orgId = organizationId || (await currentDeviceUniqueId());
       if (!organizationId) setOrganizationId(orgId);
       const result = await fetchEvent(id, orgId);
-      if (result.status === "ready") setEvent(result.event);
+      if (result.status === "ready") {
+        setEvent(result.event);
+        setCheckedInCount(result.event.checkedInCount ?? null);
+      }
       setStatus(result.status);
     },
     [id, organizationId],
@@ -177,6 +183,15 @@ export default function EventDetailsPage() {
           ? `${event?._count.attendees} of ${event?.targetAttendance} target`
           : String(event?._count.attendees),
     },
+    // Only the owning workspace is sent a count, so others never see this
+    ...(canEdit && checkedInCount !== null
+      ? [
+          {
+            label: "Checked in",
+            value: `${checkedInCount} of ${event?._count.attendees} registered`,
+          },
+        ]
+      : []),
     { label: "Expected attendance", value: String(event?.expectedAttendance) },
     {
       label: "Tickets",
@@ -268,7 +283,11 @@ export default function EventDetailsPage() {
               Add attendee
             </Link>
           </div>
-          <AttendeeList eventId={id} organizationId={organizationId} />
+          <AttendeeList
+            eventId={id}
+            organizationId={organizationId}
+            onCheckedInCountChange={setCheckedInCount}
+          />
         </section>
       )}
 

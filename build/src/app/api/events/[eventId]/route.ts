@@ -16,6 +16,7 @@ type Context = { params: Promise<{ eventId: string }> };
  * (endpoint)
  *  - events/:id (GET) --> returns details about a specific event by id
  *    ---> returns all event fields. with a nested JSON object of attendees with their user details.
+ *    ---> for the owning workspace, also `checkedInCount`: attendees checked in so far.
  * */
 
 export async function GET(request: Request, { params }: Context) {
@@ -32,7 +33,14 @@ export async function GET(request: Request, { params }: Context) {
         include: { _count: { select: { attendees: true } } },
       });
       if (ownedEvent) {
-        return NextResponse.json({ event: ownedEvent });
+        // Attendance is the organizer's to see, so only the owning workspace
+        // gets it; public viewers below do not.
+        const checkedInCount = await prisma.checkIn.count({
+          where: { attendee: { eventId } },
+        });
+        return NextResponse.json({
+          event: { ...ownedEvent, checkedInCount },
+        });
       } else {
         const publicEvent = await prisma.event.findFirst({
           where: { id: eventId, isPublic: true },
