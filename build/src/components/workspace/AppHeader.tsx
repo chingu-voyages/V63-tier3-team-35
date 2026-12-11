@@ -1,14 +1,12 @@
 "use client";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { NavItem } from "./NavItem";
 import type { WorkspaceSummary } from "@/lib/types";
 import { useEffect, useState } from "react";
 import { Badge } from "../ui/badge";
 import { useSearchParams } from "next/navigation";
-
-const navItemBase = "rounded-md px-3 py-2 text-sm whitespace-nowrap";
-const navLink = `${navItemBase} text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-primary aria-[current=page]:font-medium aria-[current=page]:text-primary-foreground`;
+import { cn } from "@/lib/utils";
 
 type Props = {
   accountInitials: string;
@@ -17,6 +15,8 @@ type Props = {
 export function AppHeader({ accountInitials }: Props) {
   const accessMode = useSearchParams().get("mode");
   const [workspace, setWorkspace] = useState<WorkspaceSummary | null>(null);
+  const pathname = usePathname();
+  const isResults = pathname === "/results";
 
   useEffect(() => {
     const guestAccessData = localStorage.getItem("guestOrganizer");
@@ -32,6 +32,14 @@ export function AppHeader({ accountInitials }: Props) {
       setWorkspace(workspaceSummary);
     }
   }, []);
+
+  const navLinkClass = (isActive: boolean) =>
+    cn(
+      "rounded-md px-3 py-2 text-sm transition-colors",
+      isActive
+        ? "bg-primary font-medium text-primary-foreground"
+        : "text-muted-foreground hover:bg-muted hover:text-foreground",
+    );
 
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-background/80 px-4 py-3 sm:px-6">
@@ -58,8 +66,14 @@ export function AppHeader({ accountInitials }: Props) {
       )}
 
       <nav aria-label="Main" className="flex items-center gap-1">
-        <NavItem href="/events" className={navLink}>
+        <NavItem
+          href="/events"
+          className={navLinkClass(pathname === "/events")}
+        >
           Events
+        </NavItem>
+        <NavItem href="/results" className={navLinkClass(isResults)}>
+          Results
         </NavItem>
         {accessMode && <Badge>{accessMode + " mode"}</Badge>}
       </nav>
