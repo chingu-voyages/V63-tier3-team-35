@@ -9,6 +9,7 @@ import {
 } from "@prisma/client";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { EXPECTED_ROLE_FIELDS } from "@/lib/event-format";
 import { createJsonDbClient, type JsonDbClient } from "./json-store";
 
 /**
@@ -183,6 +184,12 @@ export function parseEventInput(body: Record<string, any>, partial = false) {
         errors.push(`${key} is required`);
     } else if (!Number.isInteger(body[key]) || body[key] < 0)
       errors.push(`${key} must be a non-negative integer`);
+    else data[key] = body[key];
+  }
+  for (const { key } of EXPECTED_ROLE_FIELDS) {
+    if (body[key] === undefined) continue;
+    if (body[key] !== null && (!Number.isInteger(body[key]) || body[key] < 0))
+      errors.push(`${key} must be a non-negative integer or null`);
     else data[key] = body[key];
   }
   if (body.eventType !== undefined) {
