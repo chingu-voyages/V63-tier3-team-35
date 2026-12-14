@@ -16,6 +16,18 @@ export const PROMO_SOURCE_LABELS = {
   OTHER: "Other",
 } as const;
 
+export const GENDER_LABELS = {
+  FEMALE: "Female",
+  MALE: "Male",
+  NON_BINARY: "Non-binary",
+  PREFER_NOT_TO_SAY: "Prefer not to say",
+} as const;
+
+export const MIN_AGE = 1;
+export const MAX_AGE = 120;
+
+export type CheckInRecord = { checkedInAt: string };
+
 /** An attendee as the API returns it: the registration plus the person */
 export type AttendeeRecord = {
   id: string;
@@ -30,7 +42,12 @@ export type AttendeeRecord = {
     email: string | null;
     city: string | null;
     company: string | null;
+    // Optional until the API stores them (see docs/backend-attendees.md)
+    age?: number | null;
+    gender?: string | null;
   } | null;
+  /** null or missing = not checked in */
+  checkIn?: CheckInRecord | null;
 };
 
 export type AttendeeState = {
@@ -43,6 +60,7 @@ export type AttendeeState = {
   /** Set after a successful add, so the form can show the new ID */
   registrationId?: string;
   attendeeName?: string;
+  attendeeId?: string;
 };
 
 const FIELDS = [
@@ -50,6 +68,8 @@ const FIELDS = [
   "email",
   "company",
   "city",
+  "age",
+  "gender",
   "attendeeRole",
   "promoSourceCode",
   "promoSourceOther",
@@ -79,6 +99,14 @@ function validateAttendeeFields(formData: FormData) {
   else if (!EMAIL.test(values.email))
     fieldErrors.email = "Enter a valid email address, like ada@example.com.";
 
+  if (values.age) {
+    const age = Number(values.age);
+    if (!/^\d+$/.test(values.age) || age < MIN_AGE || age > MAX_AGE)
+      fieldErrors.age = `Enter an age in years, from ${MIN_AGE} to ${MAX_AGE}.`;
+  }
+  if (values.gender && !(values.gender in GENDER_LABELS))
+    fieldErrors.gender = "Choose an option from the list.";
+
   if (values.attendeeRole && !(values.attendeeRole in ATTENDEE_ROLE_LABELS))
     fieldErrors.attendeeRole = "Choose a role from the list.";
   if (values.promoSourceCode && !(values.promoSourceCode in PROMO_SOURCE_LABELS))
@@ -91,6 +119,8 @@ function validateAttendeeFields(formData: FormData) {
     email: values.email.toLowerCase(),
     company: values.company || null,
     city: values.city || null,
+    age: values.age && !fieldErrors.age ? Number(values.age) : null,
+    gender: values.gender || null,
     attendeeRole: values.attendeeRole || null,
     promoSourceCode: values.promoSourceCode || null,
     promoSourceOther:
@@ -155,6 +185,7 @@ export async function createAttendee(
     success: true,
     registrationId: result.attendee.registrationId,
     attendeeName: result.attendee.user?.fullName ?? values.fullName,
+    attendeeId: result.attendee.id,
   };
 }
 
@@ -183,4 +214,38 @@ export async function updateAttendee(
   if ("error" in result) return { message: result.error, values };
 
   return { values, success: true };
+}
+
+/**
+ * Checks an attendee in (POST) or reverses a check-in (DELETE). The API
+ * answers a second check-in with 409 and the existing record, which is
+ * reported as `duplicate` so the list can show the original time instead of
+ * recording a new one.
+ */
+export async function setCheckIn(
+  eventId: string,
+  attendeeId: string,
+  organizationId: string,
+  checkedIn: boolean,
+): Promise<
+  { checkIn: CheckInRecord | null; duplicate?: boolean } | { error: string }
+> {
+  const fallback = checkedIn
+    ? "We couldn't record the check-in. Please try again."
+    : "We couldn't undo the check-in. Please try again.";
+  try {
+    const response = await fetch(
+      `/api/events/${eventId}/attendees/${attendeeId}/check-in?orgId=${encodeURIComponent(organizationId)}`,
+      { method: checkedIn ? "POST" : "DELETE" },
+    );
+    const body = await response.json().catch(() => null);
+    if (response.status === 409 && body?.checkIn)
+      return { checkIn: body.checkIn, duplicate: true };
+    if (!response.ok || !body || !("checkIn" in body))
+      return { error: body?.error ?? fallback };
+    return { checkIn: body.checkIn };
+  } catch (error) {
+    console.error("setCheckIn failed", error);
+    return { error: fallback };
+  }
 }

@@ -19,6 +19,8 @@ function toFormValues(attendee: AttendeeRecord): Record<string, string> {
     email: attendee.user?.email ?? "",
     city: attendee.user?.city ?? "",
     company: attendee.user?.company ?? "",
+    age: attendee.user?.age != null ? String(attendee.user.age) : "",
+    gender: attendee.user?.gender ?? "",
     attendeeRole: attendee.attendeeRole ?? "",
     promoSourceCode: attendee.promoSourceCode ?? "",
     promoSourceOther: attendee.promoSourceOther ?? "",

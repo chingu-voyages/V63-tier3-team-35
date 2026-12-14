@@ -4,11 +4,15 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import {
   Field,
+  Section,
   input,
   nativeControl,
 } from "@/components/events/EventFormFields";
 import {
   ATTENDEE_ROLE_LABELS,
+  GENDER_LABELS,
+  MAX_AGE,
+  MIN_AGE,
   PROMO_SOURCE_LABELS,
 } from "@/app/(workspace)/events/[id]/attendees/actions";
 
@@ -61,23 +65,6 @@ export function AttendeeFields({ values, errors }: Props) {
             autoComplete="off"
             defaultValue={values.email}
             placeholder="ada@example.com"
-            className={input}
-          />
-        )}
-      </Field>
-      <Field
-        id="city"
-        label="Location"
-        optional
-        error={errors.city}
-        className="sm:col-span-3"
-      >
-        {(props) => (
-          <Input
-            {...props}
-            type="text"
-            defaultValue={values.city}
-            placeholder="Lagos"
             className={input}
           />
         )}
@@ -150,7 +137,7 @@ export function AttendeeFields({ values, errors }: Props) {
           id="promoSourceOther"
           label="Where did they hear about it?"
           error={errors.promoSourceOther}
-          className="sm:col-span-6"
+          className="sm:col-span-3"
         >
           {(props) => (
             <Input
@@ -163,6 +150,72 @@ export function AttendeeFields({ values, errors }: Props) {
           )}
         </Field>
       )}
+
+      <div className="sm:col-span-6">
+        <Section title="Demographics">
+          <Field
+            id="age"
+            label="Age"
+            optional
+            error={errors.age}
+            className="sm:col-span-2"
+          >
+            {(props) => (
+              <Input
+                {...props}
+                type="number"
+                inputMode="numeric"
+                min={MIN_AGE}
+                max={MAX_AGE}
+                step={1}
+                defaultValue={values.age}
+                placeholder="29"
+                className={input}
+              />
+            )}
+          </Field>
+          <Field
+            id="gender"
+            label="Gender"
+            optional
+            error={errors.gender}
+            className="sm:col-span-2"
+          >
+            {(props) => (
+              <select
+                {...props}
+                key={values.gender}
+                defaultValue={values.gender ?? ""}
+                className={`${nativeControl} h-9`}
+              >
+                <option value="">Not specified</option>
+                {Object.entries(GENDER_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field
+            id="city"
+            label="Location"
+            optional
+            error={errors.city}
+            className="sm:col-span-2"
+          >
+            {(props) => (
+              <Input
+                {...props}
+                type="text"
+                defaultValue={values.city}
+                placeholder="Lagos"
+                className={input}
+              />
+            )}
+          </Field>
+        </Section>
+      </div>
     </>
   );
 }

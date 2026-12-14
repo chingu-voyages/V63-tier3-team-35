@@ -8,6 +8,7 @@ import {
   rejectCrossOrigin,
   parseAttendeeInput,
   attachAttendeeUsers,
+  attachCheckIns,
 } from "@/lib/db";
 
 type Context = { params: Promise<{ eventId: string; attendeeId: string }> };
@@ -17,7 +18,7 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 /**
  * /events/:eventId/attendees/:attendeeId
  *
- *  - GET ?orgId=<id>  -> one attendee with its `user` attached
+ *  - GET ?orgId=<id>  -> one attendee with its `user` and `checkIn` attached
  *  - PUT ?orgId=<id>  -> updates the person's details (fullName, email, city,
  *                        company) and their registration (attendeeRole,
  *                        promoSourceCode, promoSourceOther). The registration
@@ -51,7 +52,10 @@ export async function GET(request: Request, { params }: Context) {
 
     const row = await findOwnedAttendee(eventId, attendeeId, organizationId);
     if (!row) return jsonError("Attendee not found.", 404);
-    const [attendee] = await attachAttendeeUsers(prisma, [row]);
+    const [attendee] = await attachAttendeeUsers(
+      prisma,
+      await attachCheckIns(prisma, [row]),
+    );
     return NextResponse.json({ attendee });
   } catch (error) {
     return handleDatabaseError(error);

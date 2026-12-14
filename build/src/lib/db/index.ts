@@ -22,6 +22,7 @@ type DbClient = Pick<
   | "event"
   | "user"
   | "attendee"
+  | "checkIn"
   | "$transaction"
 >;
 
@@ -380,6 +381,25 @@ export async function attachAttendeeUsers(
   return attendees.map((a) => ({
     ...a,
     user: usersById.get(a.userId) ?? null,
+  }));
+}
+
+/**
+ * Adds `checkIn` to each attendee: the check-in row, or null when they have
+ * not been checked in. One query for the whole list, whatever its length.
+ */
+export async function attachCheckIns<T extends { id: string }>(
+  db: DbClient,
+  attendees: T[],
+) {
+  if (!attendees.length) return [];
+  const checkIns = await db.checkIn.findMany({
+    where: { attendeeId: { in: attendees.map((a) => a.id) } },
+  });
+  const byAttendeeId = new Map(checkIns.map((c) => [c.attendeeId, c]));
+  return attendees.map((a) => ({
+    ...a,
+    checkIn: byAttendeeId.get(a.id) ?? null,
   }));
 }
 
