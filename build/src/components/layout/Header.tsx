@@ -58,13 +58,6 @@ export const Header = () => {
           >
             Home
           </Link>
-          {/* <Link
-            aria-current={isResults ? "page" : undefined}
-            className={navLinkClass(isResults)}
-            href="/results"
-          >
-            Results
-          </Link> */}
           <Link className={navLinkClass(isSignUp)} href="/signup">
             Sign up
           </Link>
