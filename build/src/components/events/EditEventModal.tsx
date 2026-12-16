@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { EventFields, dangerText } from "@/components/events/EventFormFields";
-import { CURRENCIES } from "@/lib/event-format";
+import { CURRENCIES, EXPECTED_ROLE_FIELDS } from "@/lib/event-format";
 
 // Shaped to match actions.ts's NewEventState, inlined so this component
 // has no path dependency on where actions.ts lives in your route tree
@@ -54,6 +54,12 @@ function toFormValues(event: any): Record<string, string> {
       event?.expectedAttendance != null ? String(event.expectedAttendance) : "",
     targetAttendance:
       event?.targetAttendance != null ? String(event.targetAttendance) : "",
+    ...Object.fromEntries(
+      EXPECTED_ROLE_FIELDS.map(({ key }) => [
+        key,
+        event?.[key] != null ? String(event[key]) : "",
+      ]),
+    ),
     registrationUrl: event?.registrationUrl ?? "",
     ticketPrice: event?.ticketPrice != null ? String(event.ticketPrice) : "",
     currency: event?.currency ?? CURRENCIES[0],

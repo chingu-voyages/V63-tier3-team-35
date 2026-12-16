@@ -9,7 +9,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CURRENCIES, EVENT_TYPE_LABELS } from "@/lib/event-format";
+import {
+  CURRENCIES,
+  EVENT_TYPE_LABELS,
+  EXPECTED_ROLE_FIELDS,
+} from "@/lib/event-format";
 import type { RefObject } from "react";
 
 // Form-sized overrides of the compact design-system controls
@@ -110,8 +114,8 @@ export type EventFieldsProps = {
 };
 
 /**
- * The four sections shared by the create and edit forms (Basics, When and
- * where, Attendance, Registration). Pulled out of NewEventForm so the edit
+ * The five sections shared by the create and edit forms (Basics, When and
+ * where, Attendance, Expected audience, Registration). Pulled out of NewEventForm so the edit
  * modal can render byte-identical labels, placeholders and validation
  * without duplicating them.
  */
@@ -319,6 +323,36 @@ export function EventFields({
             />
           )}
         </Field>
+      </Section>
+
+      <Section title="Expected audience">
+        <p className="text-xs leading-snug text-muted-foreground sm:col-span-6">
+          How many of each role you expect. Leave a field empty if you have no
+          estimate. After the event, these are compared with who registered and
+          attended.
+        </p>
+        {EXPECTED_ROLE_FIELDS.map(({ key, label }) => (
+          <Field
+            key={key}
+            id={key}
+            label={label}
+            optional
+            error={errors[key]}
+            className="sm:col-span-2"
+          >
+            {(props) => (
+              <Input
+                {...props}
+                type="number"
+                inputMode="numeric"
+                min={0}
+                step={1}
+                defaultValue={values[key]}
+                className={input}
+              />
+            )}
+          </Field>
+        ))}
       </Section>
 
       <Section title="Registration">

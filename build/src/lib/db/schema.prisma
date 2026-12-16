@@ -70,6 +70,11 @@ model Event {
   description        String
   expectedAttendance Int
   targetAttendance   Int          @default(0)
+  expectedFounders   Int?
+  expectedInvestors  Int?
+  expectedMentors    Int?
+  expectedStudents   Int?
+  expectedOthers     Int?
   registrationUrl    String?
   ticketPrice        Decimal?     @db.Decimal(10, 2)
   currency           String?
