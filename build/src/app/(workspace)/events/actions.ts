@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import {
   CURRENCIES,
   EVENT_TYPE_LABELS,
+  EXPECTED_ROLE_FIELDS,
   isValidTimezone,
 } from "@/lib/event-format";
 import { currentDeviceUniqueId } from "@/lib/auth/ui";
@@ -29,6 +30,7 @@ const FIELDS = [
   "description",
   "expectedAttendance",
   "targetAttendance",
+  ...EXPECTED_ROLE_FIELDS.map((field) => field.key),
   "registrationUrl",
   "ticketPrice",
   "currency",
@@ -81,7 +83,12 @@ function validateEventFields(formData: FormData) {
   if (!values.location) fieldErrors.location = "Say where the event happens.";
   if (!values.description) fieldErrors.description = "Add a short description.";
 
-  const attendance = (key: "expectedAttendance" | "targetAttendance") => {
+  const attendance = (
+    key:
+      | "expectedAttendance"
+      | "targetAttendance"
+      | (typeof EXPECTED_ROLE_FIELDS)[number]["key"],
+  ) => {
     if (!/^\d+$/.test(values[key]) || Number(values[key]) > MAX_ATTENDANCE) {
       fieldErrors[key] =
         `Enter a whole number from 0 to ${MAX_ATTENDANCE.toLocaleString("en")}.`;
@@ -97,6 +104,14 @@ function validateEventFields(formData: FormData) {
   const targetAttendance = values.targetAttendance
     ? attendance("targetAttendance")
     : undefined;
+
+  // Blank means "no estimate", which is not the same as expecting nobody
+  const expectedRoles = Object.fromEntries(
+    EXPECTED_ROLE_FIELDS.map(({ key }) => [
+      key,
+      values[key] ? (attendance(key) ?? null) : null,
+    ]),
+  );
 
   if (values.registrationUrl && !isHttpUrl(values.registrationUrl))
     fieldErrors.registrationUrl = "Enter a full link, starting with https://.";
@@ -128,6 +143,7 @@ function validateEventFields(formData: FormData) {
     description: values.description,
     expectedAttendance,
     targetAttendance,
+    ...expectedRoles,
     registrationUrl: values.registrationUrl || null,
     ticketPrice,
     currency: ticketPrice === null ? null : values.currency,

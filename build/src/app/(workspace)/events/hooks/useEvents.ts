@@ -7,6 +7,8 @@ export function useEvents(accessMode: string | null) {
     null,
   );
   const [events, setEvents] = useState<EventRow[]>([]);
+  // The workspace id: attendance figures in Compare are limited to its events
+  const [organizationId, setOrganizationId] = useState<string | null>(null);
 
   async function fetchEvents(associationId: string | null) {
     try {
@@ -48,6 +50,7 @@ export function useEvents(accessMode: string | null) {
           checkUserDeviceId().then((deviceId) => {
             if (deviceId && deviceId !== "unknown-device-id") {
               // fetch all events created by this deviceId
+              setOrganizationId(deviceId);
               fetchEvents(deviceId);
             }
           });
@@ -60,6 +63,7 @@ export function useEvents(accessMode: string | null) {
       // when there's genuinely no device id to key off.
       checkUserDeviceId().then((deviceId) => {
         if (deviceId && deviceId !== "unknown-device-id") {
+          setOrganizationId(deviceId);
           fetchEvents(deviceId);
         } else {
           fetchEvents(null);
@@ -68,5 +72,5 @@ export function useEvents(accessMode: string | null) {
     }
   }, [accessMode]);
 
-  return { events, dataSetType };
+  return { events, dataSetType, organizationId };
 }

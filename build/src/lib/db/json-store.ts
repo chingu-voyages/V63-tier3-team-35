@@ -70,6 +70,11 @@ interface EventRow {
   description: string;
   expectedAttendance: number;
   targetAttendance: number;
+  expectedFounders: number | null;
+  expectedInvestors: number | null;
+  expectedMentors: number | null;
+  expectedStudents: number | null;
+  expectedOthers: number | null;
   registrationUrl: string | null;
   ticketPrice: number | null;
   currency: string | null;
@@ -150,6 +155,8 @@ function matchWhere(
       return (value as any[]).some((sub) => matchWhere(record, sub));
     if (key === "AND")
       return (value as any[]).every((sub) => matchWhere(record, sub));
+    if (value && typeof value === "object" && Array.isArray(value.in))
+      return value.in.includes(record[key]);
     return record[key] === value;
   });
 }
@@ -227,6 +234,11 @@ function withDefaults(
     description: data.description,
     expectedAttendance: data.expectedAttendance,
     targetAttendance: data.targetAttendance ?? 0,
+    expectedFounders: data.expectedFounders ?? null,
+    expectedInvestors: data.expectedInvestors ?? null,
+    expectedMentors: data.expectedMentors ?? null,
+    expectedStudents: data.expectedStudents ?? null,
+    expectedOthers: data.expectedOthers ?? null,
     registrationUrl: data.registrationUrl ?? null,
     ticketPrice: data.ticketPrice ?? null,
     currency: data.currency ?? null,

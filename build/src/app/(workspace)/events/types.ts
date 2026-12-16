@@ -7,7 +7,13 @@ export type EventRow = {
   endTime: string;
   timezone: string;
   location: string;
+  expectedAttendance?: number;
   targetAttendance: number;
+  expectedFounders?: number | null;
+  expectedInvestors?: number | null;
+  expectedMentors?: number | null;
+  expectedStudents?: number | null;
+  expectedOthers?: number | null;
   status: string;
   isPublic: boolean;
   registrationUrl: string | null;

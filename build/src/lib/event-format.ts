@@ -8,6 +8,18 @@ export const EVENT_TYPE_LABELS = {
   OTHER: "Other",
 } as const;
 
+/**
+ * The expected audience of an event, one optional count per attendee role.
+ * `role` is the AttendeeRole it is compared against once people register.
+ */
+export const EXPECTED_ROLE_FIELDS = [
+  { key: "expectedFounders", role: "FOUNDER", label: "Founders" },
+  { key: "expectedInvestors", role: "INVESTOR", label: "Investors" },
+  { key: "expectedMentors", role: "MENTOR", label: "Mentors" },
+  { key: "expectedStudents", role: "STUDENT", label: "Students" },
+  { key: "expectedOthers", role: "OTHER", label: "Other" },
+] as const;
+
 export const CURRENCIES = ["NGN", "USD", "GBP", "EUR"] as const;
 
 export function eventTypeLabel(eventType: string) {
