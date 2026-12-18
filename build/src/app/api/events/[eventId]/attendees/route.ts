@@ -20,7 +20,8 @@ const EMAIL = /^\S+@\S+\.\S+$/;
  * /events/:eventId/attendees
  *
  *  - GET  ?orgId=<id>  -> the event's attendees, newest first, each with its
- *                         `user` (name, email, city, company) and `checkIn`
+ *                         `user` (name, email, city, company, age, gender)
+ *                         and `checkIn`
  *                         (null until they are checked in) attached
  *  - POST ?orgId=<id>  -> registers one attendee; the registration ID is
  *                         generated here and returned
@@ -94,6 +95,8 @@ export async function POST(request: Request, { params }: Context) {
           email: data.email.toLowerCase(),
           city: data.city || null,
           company: data.company || null,
+          age: data.age ?? null,
+          gender: data.gender ?? null,
         },
       });
       const created = await tx.attendee.create({

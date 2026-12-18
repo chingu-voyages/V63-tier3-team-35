@@ -9,11 +9,13 @@ import {
   eventTypeLabel,
   formatEventDate,
   formatTicketPrice,
+  isPastEvent,
 } from "@/lib/event-format";
 import { currentDeviceUniqueId } from "@/lib/auth/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EditEventModal } from "@/components/events/EditEventModal";
 import { AttendeeList } from "@/components/events/AttendeeList";
+import { EventAnalysis } from "@/components/events/EventAnalysis";
 // Relative, same as NewEventForm's import — adjust only if this file moves
 import { updateEvent } from "../actions";
 
@@ -123,6 +125,10 @@ export default function EventDetailsPage() {
   const [organizationId, setOrganizationId] = useState("");
   const [status, setStatus] = useState<Status>("loading");
   const [editOpen, setEditOpen] = useState(false);
+  // Ending is asked twice: there is no way to reopen an event afterwards
+  const [endState, setEndState] = useState<
+    "idle" | "confirming" | "saving" | "failed"
+  >("idle");
   // Starts from the event's own count so the figure is there on first paint,
   // then follows the attendee list as people are checked in or undone
   const [checkedInCount, setCheckedInCount] = useState<number | null>(null);
@@ -144,6 +150,23 @@ export default function EventDetailsPage() {
     },
     [id, organizationId],
   );
+
+  const endEvent = async () => {
+    setEndState("saving");
+    try {
+      const res = await fetch(`/api/events/${id}?orgId=${organizationId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "COMPLETED" }),
+      });
+      if (!res.ok) return setEndState("failed");
+      await load(false);
+      setEndState("idle");
+    } catch (error) {
+      console.error("Error ending event:", error);
+      setEndState("failed");
+    }
+  };
 
   useEffect(() => {
     load(true);
@@ -217,17 +240,66 @@ export default function EventDetailsPage() {
           {event?.name}
         </h1>
         {canEdit && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 shrink-0 px-3 text-xs"
-            onClick={() => setEditOpen(true)}
-          >
-            Edit event
-          </Button>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            {endState === "confirming" || endState === "saving" ? (
+              <>
+                <span className="text-xs text-muted-foreground">
+                  End this event?
+                </span>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  className="h-8 px-3 text-xs"
+                  disabled={endState === "saving"}
+                  onClick={endEvent}
+                >
+                  {endState === "saving" ? "Ending…" : "Yes, end it"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 px-3 text-xs"
+                  disabled={endState === "saving"}
+                  onClick={() => setEndState("idle")}
+                >
+                  Cancel
+                </Button>
+              </>
+            ) : (
+              <>
+                {!isPastEvent(event) && (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    className="h-8 px-3 text-xs"
+                    onClick={() => setEndState("confirming")}
+                  >
+                    End event
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 px-3 text-xs"
+                  onClick={() => setEditOpen(true)}
+                >
+                  Edit event
+                </Button>
+              </>
+            )}
+          </div>
         )}
       </div>
+
+      {endState === "failed" && (
+        <p role="alert" className="mt-2 text-xs text-destructive">
+          We couldn&apos;t end the event. Please try again.
+        </p>
+      )}
 
       <p className="mt-2 text-xs text-muted-foreground">
         {formatEventDate(event?.date)}, {event?.startTime}–{event?.endTime} (
@@ -262,6 +334,11 @@ export default function EventDetailsPage() {
             {registrationUrl}
           </a>
         </p>
+      )}
+
+      {/* Completed events only, and only for the workspace that ran them */}
+      {canEdit && isPastEvent(event) && (
+        <EventAnalysis eventId={id} organizationId={organizationId} />
       )}
 
       {canEdit && (

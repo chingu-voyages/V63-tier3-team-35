@@ -1,5 +1,6 @@
 export type EventRow = {
   id: string;
+  organizationId?: string;
   name: string;
   eventType: string;
   date: string;
@@ -22,30 +23,5 @@ export type EventRow = {
   _count: { attendees: number };
 };
 
-export type AnalysisState = "idle" | "loading" | "error" | "done";
-
-export type MockAnalysis = {
-  summary: string;
-  size: {
-    registrations: number;
-    checkIns: number;
-    checkInRate: string;
-    noShows: number;
-    noShowRate: string;
-  };
-  demographics: {
-    age: string;
-    gender: string;
-    location: string;
-  };
-  revenue:
-    | {
-        type: "paid";
-        gross: string;
-        tickets: string;
-        avgTicket: string;
-        refunds: string;
-        refundOrders: string;
-      }
-    | { type: "free" };
-};
+// "checking" is the first look for an analysis already saved with the event
+export type AnalysisState = "checking" | "idle" | "loading" | "error" | "done";

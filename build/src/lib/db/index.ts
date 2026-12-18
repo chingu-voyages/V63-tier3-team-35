@@ -5,6 +5,7 @@ import {
   EventType,
   EventStatus,
   AttendeeRole,
+  Gender,
   PromoSourceCode,
 } from "@prisma/client";
 import { cookies } from "next/headers";
@@ -24,6 +25,7 @@ type DbClient = Pick<
   | "user"
   | "attendee"
   | "checkIn"
+  | "eventAnalysis"
   | "$transaction"
 >;
 
@@ -232,9 +234,13 @@ export function parseEventInput(body: Record<string, any>, partial = false) {
   return { data, errors };
 }
 
+// The same limits the attendee form shows (see attendees/actions.ts)
+const MIN_AGE = 1;
+const MAX_AGE = 120;
+
 /**
  * An attendee in a POST /events body is a composite object: User fields
- * (fullName, email, city, company) describing the person, plus Attendee
+ * (fullName, email, city, company, age, gender) describing the person, plus Attendee
  * fields (attendeeRole, promoSourceCode, promoSourceOther, registrationId)
  * describing their relationship to this event. A User can be referenced by
  * many Attendee rows (across different events, or if re-added later), but
@@ -253,6 +259,19 @@ export function parseAttendeeInput(body: Record<string, any>, partial = false) {
   for (const key of ["email", "company", "city"]) {
     if (body[key] !== undefined)
       data[key] = body[key] === null ? null : String(body[key]).trim();
+  }
+  if (body.age !== undefined) {
+    if (
+      body.age !== null &&
+      (!Number.isInteger(body.age) || body.age < MIN_AGE || body.age > MAX_AGE)
+    )
+      errors.push(`age must be a whole number from ${MIN_AGE} to ${MAX_AGE}`);
+    else data.age = body.age;
+  }
+  if (body.gender !== undefined) {
+    if (body.gender !== null && !Object.values(Gender).includes(body.gender))
+      errors.push("Invalid gender");
+    else data.gender = body.gender;
   }
   if (body.promoSourceOther !== undefined)
     data.promoSourceOther =

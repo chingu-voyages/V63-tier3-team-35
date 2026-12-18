@@ -23,6 +23,17 @@ export const decisionsClient = new OpenAI({
 export const CHAT_MODEL =
   process.env.OPENROUTER_CHAT_MODEL ?? "nvidia/nemotron-3-ultra-550b-a55b:free";
 
+// Needs JSON mode (`response_format`), which the default chat model lacks
+export const ANALYSIS_MODEL =
+  process.env.OPENROUTER_ANALYSIS_MODEL ?? "google/gemma-4-31b-it:free";
+
+// Tried in order when ANALYSIS_MODEL is down or rate-limited upstream.
+// OpenRouter allows three models per request, so at most two fallbacks.
+export const ANALYSIS_FALLBACK_MODELS = [
+  "z-ai/glm-5.3:free",
+  "openrouter/free",
+];
+
 export const DECISION_MODEL =
   process.env.OPENROUTER_DECISION_MODEL ?? "perplexity/pplx-decider-v1.3:free";
 

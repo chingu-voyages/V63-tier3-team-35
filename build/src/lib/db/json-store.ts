@@ -38,6 +38,8 @@ interface UserRow {
   email: string | null;
   city: string | null;
   company: string | null;
+  age: number | null;
+  gender: string | null;
 }
 
 interface AttendeeRow {
@@ -84,6 +86,13 @@ interface EventRow {
   updatedAt: string;
 }
 
+interface EventAnalysisRow {
+  eventId: string;
+  model: string;
+  result: unknown;
+  generatedAt: string;
+}
+
 interface Store {
   organizations: OrganizationRow[];
   organizationSessions: SessionRow[];
@@ -91,6 +100,7 @@ interface Store {
   users: UserRow[];
   attendees: AttendeeRow[];
   checkIns: CheckInRow[];
+  eventAnalyses: EventAnalysisRow[];
 }
 
 function emptyStore(): Store {
@@ -101,6 +111,7 @@ function emptyStore(): Store {
     users: [],
     attendees: [],
     checkIns: [],
+    eventAnalyses: [],
   };
 }
 
@@ -120,6 +131,7 @@ function loadSeed(): Store {
     users: raw.users ?? [],
     attendees: raw.attendees ?? [],
     checkIns: raw.checkIns ?? [],
+    eventAnalyses: raw.eventAnalyses ?? [],
   };
 }
 
@@ -335,6 +347,8 @@ export function createJsonDbClient() {
           email: data.email ?? null,
           city: data.city ?? null,
           company: data.company ?? null,
+          age: data.age ?? null,
+          gender: data.gender ?? null,
         };
         store.users.push(user);
         return { ...user };
@@ -460,6 +474,49 @@ export function createJsonDbClient() {
           (c) => c.attendeeId !== where.attendeeId,
         );
         return { count: before - store.checkIns.length };
+      },
+    },
+
+    // At most one per event: `eventId` is the primary key in schema.prisma
+    eventAnalysis: {
+      async findUnique({ where }: { where: { eventId: string } }) {
+        // `??=` covers a store created before this model existed, which
+        // survives hot reloads on globalThis
+        const row = (getStore().eventAnalyses ??= []).find(
+          (a) => a.eventId === where.eventId,
+        );
+        return row
+          ? { ...row, generatedAt: new Date(row.generatedAt) }
+          : null;
+      },
+      async upsert({
+        where,
+        create,
+        update,
+      }: {
+        where: { eventId: string };
+        create: any;
+        update: any;
+      }) {
+        const store = getStore();
+        const rows = (store.eventAnalyses ??= []);
+        const toIso = (value: unknown) =>
+          value instanceof Date ? value.toISOString() : String(value);
+        let row = rows.find((a) => a.eventId === where.eventId);
+        if (row) {
+          Object.assign(row, update, {
+            generatedAt: toIso(update.generatedAt ?? row.generatedAt),
+          });
+        } else {
+          row = {
+            eventId: create.eventId,
+            model: create.model,
+            result: create.result,
+            generatedAt: toIso(create.generatedAt ?? new Date()),
+          };
+          rows.push(row);
+        }
+        return { ...row, generatedAt: new Date(row.generatedAt) };
       },
     },
 
