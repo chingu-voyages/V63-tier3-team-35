@@ -42,7 +42,7 @@ export type AttendeeRecord = {
     email: string | null;
     city: string | null;
     company: string | null;
-    // Optional until the API stores them (see docs/backend-attendees.md)
+    // Missing on people saved before these were stored
     age?: number | null;
     gender?: string | null;
   } | null;

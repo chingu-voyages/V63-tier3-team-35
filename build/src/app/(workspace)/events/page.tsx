@@ -138,7 +138,11 @@ export default function EventsPage() {
                 </button>
               </div>
               {pastView === "list" ? (
-                <EventList title="Past" events={pastEvents} />
+                <EventList
+                  title="Past"
+                  events={pastEvents}
+                  organizationId={organizationId}
+                />
               ) : (
                 <EventCompare
                   events={pastEvents}

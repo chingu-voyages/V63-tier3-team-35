@@ -28,6 +28,13 @@ enum AttendeeRole {
   OTHER
 }
 
+enum Gender {
+  FEMALE
+  MALE
+  NON_BINARY
+  PREFER_NOT_TO_SAY
+}
+
 enum PromoSourceCode {
   EMAIL
   SOCIAL_MEDIA
@@ -85,6 +92,7 @@ model Event {
   organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   attendees          Attendee[]   
   promoDrafts        PromoDraft[]
+  analysis           EventAnalysis?
 
   @@index([organizationId, date])
   @@index([isPublic, date])
@@ -96,6 +104,8 @@ model User {
   email    String?
   city     String?
   company  String?
+  age      Int?
+  gender   Gender?
 }
 
 model Attendee {
@@ -141,4 +151,15 @@ model PromoDraft {
   revisions       PromoDraft[] @relation("PromoDraftRevisions")
 
   @@index([eventId, createdAt])
+}
+
+// One saved AI analysis per event; analysing again replaces it.
+// `result` holds the figures it was based on and the written sections
+// (see EventAnalysisResult in lib/event-analysis.ts).
+model EventAnalysis {
+  eventId     String   @id
+  model       String
+  result      Json
+  generatedAt DateTime @default(now())
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
 }

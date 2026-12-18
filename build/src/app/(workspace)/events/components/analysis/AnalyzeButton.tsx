@@ -23,6 +23,7 @@ const ButtonContent = ({ state }: { state: AnalysisState }) => {
           <RotateCw className="size-3" /> Re-analyze
         </>
       );
+    case "checking":
     default:
       return (
         <>
@@ -46,7 +47,8 @@ export const AnalyzeButton = ({
       variant="outline"
       size="sm"
       className="h-8 shrink-0 gap-1.5 px-3 text-xs"
-      disabled={state === "loading"}
+      disabled={state === "loading" || state === "checking"}
+      aria-busy={state === "loading"}
       onClick={onClick}
     >
       <ButtonContent state={state} />

@@ -1,6 +1,6 @@
 export const LoadingPanel = () => {
   return (
-    <div className="px-4 py-4">
+    <div className="px-4 py-4" role="status">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent" />
         <div>
@@ -12,7 +12,7 @@ export const LoadingPanel = () => {
           </p>
         </div>
       </div>
-      <div className="mt-4 space-y-2">
+      <div className="mt-4 space-y-2" aria-hidden>
         {[92, 78, 55].map((w, i) => (
           <div
             key={i}

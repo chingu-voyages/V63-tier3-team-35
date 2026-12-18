@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import {
   prisma,
@@ -20,7 +21,7 @@ const EMAIL = /^\S+@\S+\.\S+$/;
  *
  *  - GET ?orgId=<id>  -> one attendee with its `user` and `checkIn` attached
  *  - PUT ?orgId=<id>  -> updates the person's details (fullName, email, city,
- *                        company) and their registration (attendeeRole,
+ *                        company, age, gender) and their registration (attendeeRole,
  *                        promoSourceCode, promoSourceOther). The registration
  *                        ID never changes.
  *
@@ -95,11 +96,13 @@ export async function PUT(request: Request, { params }: Context) {
 
     // Split the flat input back into the two rows it is stored in. Only
     // fields that were sent are touched; registrationId is never editable.
-    const userData: Record<string, string | null> = {};
+    const userData: Prisma.UserUpdateInput = {};
     if (data.fullName !== undefined) userData.fullName = data.fullName;
     if (data.email !== undefined) userData.email = data.email.toLowerCase();
     if (data.city !== undefined) userData.city = data.city || null;
     if (data.company !== undefined) userData.company = data.company || null;
+    if (data.age !== undefined) userData.age = data.age;
+    if (data.gender !== undefined) userData.gender = data.gender;
 
     const attendeeData: Record<string, string | null> = {};
     if (data.attendeeRole !== undefined)

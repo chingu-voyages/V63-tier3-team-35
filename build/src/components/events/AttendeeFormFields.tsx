@@ -95,8 +95,8 @@ export function AttendeeFields({ values, errors }: Props) {
       >
         {(props) => (
           <select
-            {...props}
             key={values.attendeeRole}
+            {...props}
             defaultValue={values.attendeeRole ?? ""}
             className={`${nativeControl} h-9`}
           >
@@ -183,8 +183,8 @@ export function AttendeeFields({ values, errors }: Props) {
           >
             {(props) => (
               <select
-                {...props}
                 key={values.gender}
+                {...props}
                 defaultValue={values.gender ?? ""}
                 className={`${nativeControl} h-9`}
               >
