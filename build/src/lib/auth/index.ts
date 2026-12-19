@@ -1,9 +1,11 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { memoryAdapter, type MemoryDB } from "better-auth/adapters/memory";
-import { dash } from "@better-auth/infra";
+import { cache } from "react";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { prisma, usingJsonStore } from "@/lib/db";
+import { sendEmail } from "@/lib/email";
 
 // Accounts for the DB-less dev mode (see usingJsonStore): kept in memory next
 // to the JSON dataset and, like it, gone when the server restarts
@@ -26,11 +28,6 @@ export const auth = betterAuth({
       referralSource: { type: "string", required: false },
     },
   },
-  // Connects this app to the Better Auth dashboard (dash.better-auth.com),
-  // which then receives sign-in activity and can manage users. It needs
-  // BETTER_AUTH_API_KEY from the dashboard's project settings, so it stays
-  // off wherever that is not set: DB-less dev, tests, a teammate's machine.
-  plugins: process.env.BETTER_AUTH_API_KEY ? [dash()] : [],
   account: { modelName: "authAccount" },
   verification: { modelName: "authVerification" },
   baseURL:
@@ -40,7 +37,33 @@ export const auth = betterAuth({
       : process.env.VERCEL_URL
         ? `https://${process.env.VERCEL_URL}`
         : process.env.V0_RUNTIME_URL),
-  emailAndPassword: { enabled: true },
+  emailAndPassword: {
+    enabled: true,
+    // A reset is often because someone else got in: sign every device out
+    revokeSessionsOnPasswordReset: true,
+    // `url` is good for an hour (better-auth's default) and lands on
+    // /reset-password with the token, see ForgotPasswordPage
+    sendResetPassword: async ({ user, url }) => {
+      const send = () =>
+        sendEmail({
+          to: user.email,
+          subject: "Reset your Eventrix password",
+          text: [
+            `Hi ${user.name || "there"},`,
+            "Someone asked to reset the password for your Eventrix account. To choose a new one, open this link within the next hour:",
+            url,
+            "If that wasn't you, ignore this email and your password stays as it is.",
+          ].join("\n\n"),
+        });
+      // Sent after the response, so how long the request takes says nothing
+      // about whether the address has an account
+      try {
+        after(send);
+      } catch {
+        void send();
+      }
+    },
+  },
   trustedOrigins: [
     ...(process.env.NODE_ENV === "development"
       ? [
@@ -76,16 +99,26 @@ export const auth = betterAuth({
     : {}),
 });
 
-export async function getOrganizationId() {
+/**
+ * The signed-in account behind this request, or null. Wrapped in `cache` so
+ * that a page asking twice while it renders (once for the workspace, once for
+ * the name in the header) reads the session only once.
+ */
+export const getSignedInUser = cache(async () => {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) return null;
+  return session?.user ?? null;
+});
+
+export async function getOrganizationId() {
+  const user = await getSignedInUser();
+  if (!user) return null;
 
   const organization = await prisma.organization.upsert({
-    where: { userId: session.user.id },
+    where: { userId: user.id },
     update: {},
     create: {
-      userId: session.user.id,
-      name: session.user.name || session.user.email,
+      userId: user.id,
+      name: user.name || user.email,
       isGuest: false,
     },
     select: { id: true },

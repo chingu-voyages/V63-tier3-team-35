@@ -22,6 +22,9 @@ function choseEmptyWorkspace() {
 export function useEvents() {
   const { id: organizationId, isGuest } = useWorkspace();
   const [events, setEvents] = useState<EventRow[]>([]);
+  // True until the first answer (or failure) comes back, so the page can
+  // tell "still fetching" from "no events"
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,7 +37,10 @@ export function useEvents() {
           throw new Error("Invalid response data");
         if (!cancelled) setEvents(data.events);
       })
-      .catch((error) => console.error("Error fetching events:", error));
+      .catch((error) => console.error("Error fetching events:", error))
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
     return () => {
       cancelled = true;
@@ -42,5 +48,5 @@ export function useEvents() {
   }, [isGuest]);
 
   // The workspace id tells "ours" from "public" in the past events list
-  return { events, organizationId };
+  return { events, organizationId, loading };
 }

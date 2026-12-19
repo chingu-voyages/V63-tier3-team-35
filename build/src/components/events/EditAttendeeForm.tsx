@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { dangerText } from "@/components/events/EventFormFields";
+import { LogoLoader } from "@/components/layout/LogoLoader";
 import { AttendeeFields } from "@/components/events/AttendeeFormFields";
 import {
   updateAttendee,
@@ -124,7 +125,7 @@ const EditAttendeeForm = ({ eventId, attendeeId }: Props) => {
 
   if (loaded.status === "loading")
     return (
-      <p className="mt-6 text-xs text-muted-foreground">Loading attendee…</p>
+      <LogoLoader size="sm" label="Loading attendee" className="py-12" />
     );
   if (loaded.status === "not-found")
     return (

@@ -12,6 +12,7 @@ import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { useSignupPrompt } from "@/components/workspace/SignupPrompt";
 import { GUEST_EVENT_LIMIT } from "@/lib/guest-limits";
 import { EventList } from "./components/EventList";
+import { LogoLoader } from "@/components/layout/LogoLoader";
 
 export type { EventRow } from "./types";
 
@@ -35,7 +36,7 @@ export default function EventsPage() {
   const router = useRouter();
   const pathname = usePathname();
   // Reaching this page at all means the (workspace) layout found a session
-  const { events, organizationId } = useEvents();
+  const { events, organizationId, loading } = useEvents();
   const [pastView, setPastView] = useState<"list" | "compare">("list");
   const { isGuest } = useWorkspace();
   const promptSignup = useSignupPrompt();
@@ -87,83 +88,89 @@ export default function EventsPage() {
         </Link>
       </div>
 
-      <Tabs.Root
-        value={tab}
-        onValueChange={(value) => selectTab(value as Tab)}
-        className="mt-6"
-      >
-        <Tabs.List className="flex gap-1 border-b border-border">
-          <Tabs.Tab value="upcoming" className={tabClass}>
-            Upcoming
-            <span className="font-normal tabular-nums">
-              {upcomingEvents.length}
-            </span>
-          </Tabs.Tab>
-          <Tabs.Tab value="past" className={tabClass}>
-            Past
-            <span className="font-normal tabular-nums">{pastEvents.length}</span>
-          </Tabs.Tab>
-        </Tabs.List>
+      {loading ? (
+        <LogoLoader label="Loading events" className="py-24" />
+      ) : (
+        <Tabs.Root
+          value={tab}
+          onValueChange={(value) => selectTab(value as Tab)}
+          className="mt-6"
+        >
+          <Tabs.List className="flex gap-1 border-b border-border">
+            <Tabs.Tab value="upcoming" className={tabClass}>
+              Upcoming
+              <span className="font-normal tabular-nums">
+                {upcomingEvents.length}
+              </span>
+            </Tabs.Tab>
+            <Tabs.Tab value="past" className={tabClass}>
+              Past
+              <span className="font-normal tabular-nums">
+                {pastEvents.length}
+              </span>
+            </Tabs.Tab>
+          </Tabs.List>
 
-        <Tabs.Panel value="upcoming" className="outline-none">
-          {upcomingEvents.length === 0 ? (
-            <EmptyTab>
-              No upcoming events.{" "}
-              <Link
-                href="/events/new"
-                onClick={askToSignUp}
-                className="font-medium text-primary underline-offset-4 hover:underline"
-              >
-                Create one
-              </Link>
-            </EmptyTab>
-          ) : (
-            <EventList title="Upcoming" events={upcomingEvents} />
-          )}
-        </Tabs.Panel>
+          <Tabs.Panel value="upcoming" className="outline-none">
+            {upcomingEvents.length === 0 ? (
+              <EmptyTab>
+                No upcoming events.{" "}
+                <Link
+                  href="/events/new"
+                  onClick={askToSignUp}
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Create one
+                </Link>
+              </EmptyTab>
+            ) : (
+              <EventList title="Upcoming" events={upcomingEvents} />
+            )}
+          </Tabs.Panel>
 
-        <Tabs.Panel value="past" className="outline-none">
-          {pastEvents.length === 0 ? (
-            <EmptyTab>
-              No past events yet. Events move here once their date has passed.
-            </EmptyTab>
-          ) : (
-            <>
-              <div
-                role="group"
-                aria-label="Past events view"
-                className="mt-4 inline-flex gap-0.5 rounded-md bg-muted p-0.5"
-              >
-                <button
-                  type="button"
-                  aria-pressed={pastView === "list"}
-                  onClick={() => setPastView("list")}
-                  className={viewButton}
+          <Tabs.Panel value="past" className="outline-none">
+            {pastEvents.length === 0 ? (
+              <EmptyTab>
+                No past events yet. Events move here once their date has passed.
+              </EmptyTab>
+            ) : (
+              <>
+                <div
+                  role="group"
+                  aria-label="Past events view"
+                  className="mt-4 inline-flex gap-0.5 rounded-md bg-muted p-0.5"
                 >
-                  List
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={pastView === "compare"}
-                  onClick={() => setPastView("compare")}
-                  className={viewButton}
-                >
-                  Compare
-                </button>
-              </div>
-              {pastView === "list" ? (
-                <EventList
-                  title="Past"
-                  events={pastEvents}
-                  organizationId={organizationId}
-                />
-              ) : (
-                <EventCompare events={pastEvents} />
-              )}
-            </>
-          )}
-        </Tabs.Panel>
-      </Tabs.Root>
+                  <button
+                    type="button"
+                    aria-pressed={pastView === "list"}
+                    onClick={() => setPastView("list")}
+                    className={viewButton}
+                  >
+                    List
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={pastView === "compare"}
+                    onClick={() => setPastView("compare")}
+                    className={viewButton}
+                  >
+                    Compare
+                  </button>
+                </div>
+                {pastView === "list" ? (
+                  <EventList
+                    title="Past"
+                    events={pastEvents}
+                    organizationId={organizationId}
+                  />
+                ) : (
+                  <EventCompare events={pastEvents} />
+                )}
+              </>
+            )}
+          </Tabs.Panel>
+        </Tabs.Root>
+      )}
     </div>
   );
 }

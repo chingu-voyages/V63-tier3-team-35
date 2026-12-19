@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { EMAIL_LOG_FILE } from "./e2e/emails";
 
 const PORT = 3100;
 const baseURL = `http://localhost:${PORT}`;
@@ -35,6 +36,10 @@ export default defineConfig({
       NEXT_DIST_DIR: ".next-e2e",
       NEXT_PUBLIC_SITE_URL: baseURL,
       BETTER_AUTH_URL: `${baseURL}/api/auth`,
+      // No email leaves the test server: with no key, each one is written
+      // to this file instead, where the tests pick up the links (e2e/emails.ts)
+      RESEND_API_KEY: "",
+      EMAIL_LOG_FILE,
     },
   },
 });

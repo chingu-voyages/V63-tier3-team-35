@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LogoLoader } from "@/components/layout/LogoLoader";
 import { dangerText, input } from "@/components/events/EventFormFields";
 import {
   ATTENDEE_ROLE_LABELS,
@@ -133,7 +134,7 @@ export function AttendeeList({ eventId, onCheckedInCountChange }: Props) {
     );
   if (!attendees)
     return (
-      <p className="mt-3 text-xs text-muted-foreground">Loading attendees…</p>
+      <LogoLoader size="sm" label="Loading attendees" className="py-8" />
     );
   if (!attendees.length)
     return (
