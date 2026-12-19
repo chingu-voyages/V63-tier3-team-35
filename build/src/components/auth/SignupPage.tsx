@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { useForm } from "react-hook-form";
 
@@ -19,14 +20,18 @@ import {
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/FormField/FormField";
 
+import { authClient } from "@/lib/auth/client";
+import { claimGuestWorkspace } from "@/lib/auth/actions";
 import { signupSchema } from "@/lib/auth/schema";
 
 type SignupFormValues = z.infer<typeof signupSchema>;
 
 export const SignupPage = () => {
+  const router = useRouter();
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
     control,
   } = useForm<SignupFormValues>({
@@ -42,13 +47,29 @@ export const SignupPage = () => {
   });
 
   const onSubmit = async (data: SignupFormValues) => {
-    const payload = {
-      ...data,
+    const { error } = await authClient.signUp.email({
+      name: data.name,
+      email: data.email,
+      password: data.password,
       referralSource: data.referralSource || "Unknown",
-    };
-
-    console.log(payload);
-    // TODO: Add signup API request
+    });
+    if (error) {
+      if (error.code?.startsWith("USER_ALREADY_EXISTS"))
+        setError("email", {
+          message: "An account with this email already exists. Log in instead.",
+        });
+      else
+        setError("root", {
+          message: "We couldn't create your account. Please try again.",
+        });
+      return;
+    }
+    // "Save workspace": a guest's workspace becomes this account's
+    await claimGuestWorkspace().catch((claimError) =>
+      console.error("claimGuestWorkspace failed", claimError),
+    );
+    // Signing up also signs you in, so the workspace is ready to open
+    router.push("/events");
   };
 
   return (
@@ -157,6 +178,12 @@ export const SignupPage = () => {
                 {errors.terms?.message}
               </p>
             </div>
+
+            {errors.root?.message && (
+              <p className="pb-1 text-xs text-destructive" role="alert">
+                {errors.root.message}
+              </p>
+            )}
 
             <Button
               className="h-10 w-full rounded-md text-sm mb-4"

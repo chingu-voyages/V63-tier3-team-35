@@ -8,6 +8,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { isPastEvent } from "@/lib/event-format";
 import { EventCompare } from "@/components/events/EventCompare";
 import { useEvents } from "./hooks/useEvents";
+import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
+import { useSignupPrompt } from "@/components/workspace/SignupPrompt";
+import { GUEST_EVENT_LIMIT } from "@/lib/guest-limits";
 import { EventList } from "./components/EventList";
 
 export type { EventRow } from "./types";
@@ -31,10 +34,24 @@ export default function EventsPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  // Check mode of access; guest | authenticated
-  const accessMode = searchParams.get("mode");
-  const { events, dataSetType, organizationId } = useEvents(accessMode);
+  // Reaching this page at all means the (workspace) layout found a session
+  const { events, organizationId } = useEvents();
   const [pastView, setPastView] = useState<"list" | "compare">("list");
+  const { isGuest } = useWorkspace();
+  const promptSignup = useSignupPrompt();
+
+  // A guest who has used their allowance is asked to sign up instead of
+  // being sent to the form (the API would refuse the save anyway). The list
+  // also carries public sample events, which don't count.
+  const ownEvents = events.filter(
+    (event) => event.organizationId === organizationId,
+  ).length;
+  const mustSignUp = isGuest && ownEvents >= GUEST_EVENT_LIMIT;
+  const askToSignUp = (click: React.MouseEvent) => {
+    if (!mustSignUp) return;
+    click.preventDefault();
+    promptSignup("events");
+  };
 
   // The tab lives in the URL so going back from an event returns to it
   const tab: Tab = searchParams.get("tab") === "past" ? "past" : "upcoming";
@@ -48,14 +65,9 @@ export default function EventsPage() {
     });
   }
 
-  // Events are shown to signed-in users and to guests with the sample dataset
-  const canShowEvents =
-    !accessMode || (accessMode === "guest" && dataSetType === "sample");
-  const visible = canShowEvents ? events : [];
-
-  const upcomingEvents = visible.filter((event) => !isPastEvent(event));
+  const upcomingEvents = events.filter((event) => !isPastEvent(event));
   // Most recent first: the event you just ran is the one you want to open
-  const pastEvents = visible.filter(isPastEvent).reverse();
+  const pastEvents = events.filter(isPastEvent).reverse();
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
@@ -65,6 +77,7 @@ export default function EventsPage() {
         </h1>
         <Link
           href="/events/new"
+          onClick={askToSignUp}
           className={buttonVariants({
             size: "lg",
             className: "h-9 px-4 text-xs",
@@ -98,6 +111,7 @@ export default function EventsPage() {
               No upcoming events.{" "}
               <Link
                 href="/events/new"
+                onClick={askToSignUp}
                 className="font-medium text-primary underline-offset-4 hover:underline"
               >
                 Create one
@@ -144,10 +158,7 @@ export default function EventsPage() {
                   organizationId={organizationId}
                 />
               ) : (
-                <EventCompare
-                  events={pastEvents}
-                  organizationId={organizationId}
-                />
+                <EventCompare events={pastEvents} />
               )}
             </>
           )}

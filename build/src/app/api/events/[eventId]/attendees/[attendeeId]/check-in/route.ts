@@ -6,21 +6,23 @@ import {
   jsonError,
   rejectCrossOrigin,
 } from "@/lib/db";
+import { authorizeWorkspace } from "@/lib/workspace";
 
 type Context = { params: Promise<{ eventId: string; attendeeId: string }> };
 
 /**
  * /events/:eventId/attendees/:attendeeId/check-in
  *
- *  - POST   ?orgId=<id>  -> checks the attendee in and returns the new
- *                           `checkIn` (201). If they are already checked in
- *                           it answers 409 with the existing `checkIn`, so
- *                           the original time is kept and nothing is counted
- *                           twice.
- *  - DELETE ?orgId=<id>  -> undoes the check-in and returns `checkIn: null`.
- *                           Safe to repeat.
+ *  - POST   -> checks the attendee in and returns the new
+ *         `checkIn` (201). If they are already checked in
+ *         it answers 409 with the existing `checkIn`, so
+ *         the original time is kept and nothing is counted
+ *         twice.
+ *  - DELETE -> undoes the check-in and returns `checkIn: null`.
+ *         Safe to repeat.
  *
- * Both are limited to the workspace that owns the event.
+ * Both are limited to the workspace that owns the event, which is read from
+ * the session (lib/workspace.ts) and never from the request.
  */
 
 /** True when the attendee belongs to an event this workspace owns */
@@ -47,9 +49,8 @@ export async function POST(request: Request, { params }: Context) {
 
   try {
     const { eventId, attendeeId } = await params;
-    const organizationId = new URL(request.url).searchParams.get("orgId");
-    if (!organizationId)
-      return jsonError("Sign in to check attendees in.", 401);
+    const organizationId = await authorizeWorkspace();
+    if (organizationId instanceof Response) return organizationId;
     if (!(await ownsAttendee(eventId, attendeeId, organizationId)))
       return jsonError("Attendee not found.", 404);
 
@@ -87,8 +88,8 @@ export async function DELETE(request: Request, { params }: Context) {
 
   try {
     const { eventId, attendeeId } = await params;
-    const organizationId = new URL(request.url).searchParams.get("orgId");
-    if (!organizationId) return jsonError("Sign in to undo a check-in.", 401);
+    const organizationId = await authorizeWorkspace();
+    if (organizationId instanceof Response) return organizationId;
     if (!(await ownsAttendee(eventId, attendeeId, organizationId)))
       return jsonError("Attendee not found.", 404);
 

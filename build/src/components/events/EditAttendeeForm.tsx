@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { dangerText } from "@/components/events/EventFormFields";
 import { AttendeeFields } from "@/components/events/AttendeeFormFields";
-import { currentDeviceUniqueId } from "@/lib/auth/ui";
 import {
   updateAttendee,
   type AttendeeRecord,
@@ -29,14 +28,13 @@ function toFormValues(attendee: AttendeeRecord): Record<string, string> {
 
 type FormProps = {
   eventId: string;
-  organizationId: string;
   attendee: AttendeeRecord;
 };
 
-function Form({ eventId, organizationId, attendee }: FormProps) {
+function Form({ eventId, attendee }: FormProps) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState<AttendeeState, FormData>(
-    updateAttendee.bind(null, eventId, attendee.id, organizationId),
+    updateAttendee.bind(null, eventId, attendee.id),
     { values: toFormValues(attendee) },
   );
   const values = state.values ?? toFormValues(attendee);
@@ -97,7 +95,7 @@ type Loaded =
   | { status: "loading" }
   | { status: "not-found" }
   | { status: "error" }
-  | { status: "ready"; organizationId: string; attendee: AttendeeRecord };
+  | { status: "ready"; attendee: AttendeeRecord };
 
 const EditAttendeeForm = ({ eventId, attendeeId }: Props) => {
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
@@ -106,15 +104,14 @@ const EditAttendeeForm = ({ eventId, attendeeId }: Props) => {
     let cancelled = false;
     (async () => {
       try {
-        const organizationId = await currentDeviceUniqueId();
         const response = await fetch(
-          `/api/events/${eventId}/attendees/${attendeeId}?orgId=${encodeURIComponent(organizationId)}`,
+          `/api/events/${eventId}/attendees/${attendeeId}`,
         );
         if (cancelled) return;
         if (response.status === 404) return setLoaded({ status: "not-found" });
         if (!response.ok) return setLoaded({ status: "error" });
         const { attendee } = await response.json();
-        if (!cancelled) setLoaded({ status: "ready", organizationId, attendee });
+        if (!cancelled) setLoaded({ status: "ready", attendee });
       } catch (error) {
         console.error("Error fetching attendee:", error);
         if (!cancelled) setLoaded({ status: "error" });
@@ -145,11 +142,7 @@ const EditAttendeeForm = ({ eventId, attendeeId }: Props) => {
     );
 
   return (
-    <Form
-      eventId={eventId}
-      organizationId={loaded.organizationId}
-      attendee={loaded.attendee}
-    />
+<Form eventId={eventId} attendee={loaded.attendee} />
   );
 };
 

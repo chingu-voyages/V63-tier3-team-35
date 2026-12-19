@@ -8,6 +8,12 @@ import {
   attachAttendeeUsers,
   attachCheckIns,
 } from "@/lib/db";
+import { authorizeWorkspace } from "@/lib/workspace";
+import {
+  guestAnalysisLimitReached,
+  guestLimitError,
+} from "@/lib/guest-usage";
+import { GUEST_ANALYSIS_LIMIT } from "@/lib/guest-limits";
 import { isPastEvent } from "@/lib/event-format";
 import {
   AnalysisError,
@@ -25,11 +31,11 @@ export const maxDuration = 90;
 /**
  * /events/:eventId/analysis
  *
- *  - GET  ?orgId=<id>  -> { analysis }: the saved AI analysis, or null when
- *                         the event has not been analysed yet
- *  - POST ?orgId=<id>  -> analyses a completed event, saves the result with
- *                         the event (replacing any earlier one) and returns
- *                         it as { analysis }
+ *  - GET  -> { analysis }: the saved AI analysis, or null when
+ *         the event has not been analysed yet
+ *  - POST -> analyses a completed event, saves the result with
+ *         the event (replacing any earlier one) and returns
+ *         it as { analysis }
  *
  * Both are limited to the workspace that owns the event. The model is sent
  * grouped counts only, never individual attendees (see lib/event-analysis).
@@ -52,8 +58,8 @@ export async function GET(request: Request, { params }: Context) {
   if (unavailable) return unavailable;
   try {
     const { eventId } = await params;
-    const organizationId = new URL(request.url).searchParams.get("orgId");
-    if (!organizationId) return jsonError("Sign in to view the analysis.", 401);
+    const organizationId = await authorizeWorkspace();
+    if (organizationId instanceof Response) return organizationId;
 
     const event = await prisma.event.findFirst({
       where: { id: eventId, organizationId },
@@ -75,8 +81,8 @@ export async function POST(request: Request, { params }: Context) {
   if (unavailable) return unavailable;
   try {
     const { eventId } = await params;
-    const organizationId = new URL(request.url).searchParams.get("orgId");
-    if (!organizationId) return jsonError("Sign in to analyze events.", 401);
+    const organizationId = await authorizeWorkspace();
+    if (organizationId instanceof Response) return organizationId;
 
     const event = await prisma.event.findFirst({
       where: { id: eventId, organizationId },
@@ -84,6 +90,11 @@ export async function POST(request: Request, { params }: Context) {
     if (!event) return jsonError("Event not found.", 404);
     if (!isPastEvent(event))
       return jsonError("Only completed events can be analyzed.", 409);
+    // Checked before the model is called, so a refused guest costs nothing
+    if (await guestAnalysisLimitReached(organizationId, eventId))
+      return guestLimitError(
+        `Guests can analyze ${GUEST_ANALYSIS_LIMIT} events. Sign up or log in to analyze more.`,
+      );
 
     const attendees = await attachAttendeeUsers(
       prisma,

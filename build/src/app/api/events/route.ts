@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { validateOrganizationId } from "@/lib/auth";
 import {
   prisma,
   databaseUnavailable,
@@ -9,34 +8,41 @@ import {
   rejectCrossOrigin,
   parseEventInput,
 } from "@/lib/db";
+import { authorizeWorkspace } from "@/lib/workspace";
+import {
+  guestEventLimitReached,
+  guestLimitError,
+} from "@/lib/guest-usage";
+import { GUEST_EVENT_LIMIT } from "@/lib/guest-limits";
 
 /**
  * /events
  *
- *  - GET  /events                        -> all public events
- *  - GET  /events?orgId=<id>             -> all events for the given orgId
- *  - GET  /events?orgId=<id>&isPub=true  -> events for the given orgId, plus all public events
- *  - POST /events                        -> creates a new event for the current user's organization
+ * Every method needs a workspace: a signed-in account or a guest session
+ * (see lib/workspace.ts). The workspace is read from that session and never
+ * from the request, so a caller can only ever reach their own.
+ *
+ *  - GET  /events             -> the current workspace's events
+ *  - GET  /events?isPub=true  -> those, plus every public event
+ *  - POST /events             -> creates a new event in the current workspace
+ *      A guest workspace past GUEST_EVENT_LIMIT gets 403, code GUEST_LIMIT.
  *      Request body:
  *        - name, description, date, startTime, endTime, location (strings)
  *        - isPublic (boolean)
- *        - organizationId (string, must match the caller's session org)
- *        - attendees (array of composite { User fields + Attendee fields } objects)
  */
 
 export async function GET(request: Request) {
   const unavailable = databaseUnavailable();
   if (unavailable) return unavailable;
   try {
-    const { searchParams } = new URL(request.url);
-    const orgId = searchParams.get("orgId");
-    const includePublic = searchParams.get("isPub") === "true";
+    const organizationId = await authorizeWorkspace();
+    if (organizationId instanceof Response) return organizationId;
+    const includePublic =
+      new URL(request.url).searchParams.get("isPub") === "true";
 
-    const where = !orgId
-      ? { isPublic: true }
-      : includePublic
-        ? { OR: [{ organizationId: orgId }, { isPublic: true }] }
-        : { organizationId: orgId };
+    const where = includePublic
+      ? { OR: [{ organizationId }, { isPublic: true }] }
+      : { organizationId };
 
     const events = await prisma.event.findMany({
       where,
@@ -55,6 +61,15 @@ export async function POST(request: Request) {
   const unavailable = databaseUnavailable();
   if (unavailable) return unavailable;
   try {
+    const organizationId = await authorizeWorkspace();
+    if (organizationId instanceof Response) return organizationId;
+
+    // Guest mode is a trial: past its allowance, creating needs an account
+    if (await guestEventLimitReached(organizationId))
+      return guestLimitError(
+        `A guest workspace can hold ${GUEST_EVENT_LIMIT} event${GUEST_EVENT_LIMIT === 1 ? "" : "s"}. Sign up or log in to create more.`,
+      );
+
     const body = await readJson(request);
     if (!body) return jsonError("Request body must be a JSON object.", 400);
 
@@ -66,11 +81,6 @@ export async function POST(request: Request) {
         { error: "Validation failed.", details: errors },
         { status: 400 },
       );
-
-    const organizationId = await validateOrganizationId({
-      organizationId: data.organizationId,
-      createIfMissing: true,
-    });
 
     const event = await prisma.event.create({
       data: {

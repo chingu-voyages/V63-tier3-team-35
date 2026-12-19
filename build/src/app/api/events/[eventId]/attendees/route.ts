@@ -11,6 +11,7 @@ import {
   attachAttendeeUsers,
   attachCheckIns,
 } from "@/lib/db";
+import { authorizeWorkspace } from "@/lib/workspace";
 
 type Context = { params: Promise<{ eventId: string }> };
 
@@ -19,14 +20,15 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 /**
  * /events/:eventId/attendees
  *
- *  - GET  ?orgId=<id>  -> the event's attendees, newest first, each with its
- *                         `user` (name, email, city, company, age, gender)
- *                         and `checkIn`
- *                         (null until they are checked in) attached
- *  - POST ?orgId=<id>  -> registers one attendee; the registration ID is
- *                         generated here and returned
+ *  - GET  -> the event's attendees, newest first, each with its
+ *         `user` (name, email, city, company, age, gender)
+ *         and `checkIn`
+ *         (null until they are checked in) attached
+ *  - POST -> registers one attendee; the registration ID is
+ *         generated here and returned
  *
- * Both are limited to the workspace that owns the event.
+ * Both are limited to the workspace that owns the event, which is read from
+ * the session (lib/workspace.ts) and never from the request.
  */
 
 async function findOwnedEvent(eventId: string, organizationId: string) {
@@ -42,8 +44,8 @@ export async function GET(request: Request, { params }: Context) {
 
   try {
     const { eventId } = await params;
-    const organizationId = new URL(request.url).searchParams.get("orgId");
-    if (!organizationId) return jsonError("Sign in to view attendees.", 401);
+    const organizationId = await authorizeWorkspace();
+    if (organizationId instanceof Response) return organizationId;
     if (!(await findOwnedEvent(eventId, organizationId)))
       return jsonError("Event not found.", 404);
 
@@ -69,8 +71,8 @@ export async function POST(request: Request, { params }: Context) {
 
   try {
     const { eventId } = await params;
-    const organizationId = new URL(request.url).searchParams.get("orgId");
-    if (!organizationId) return jsonError("Sign in to add attendees.", 401);
+    const organizationId = await authorizeWorkspace();
+    if (organizationId instanceof Response) return organizationId;
 
     // Only the event's own workspace may add to it
     if (!(await findOwnedEvent(eventId, organizationId)))

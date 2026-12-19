@@ -11,6 +11,7 @@ import {
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { EXPECTED_ROLE_FIELDS } from "@/lib/event-format";
+import { GUEST_SESSION_COOKIE } from "@/lib/session-cookie";
 import { createJsonDbClient, type JsonDbClient } from "./json-store";
 
 /**
@@ -52,7 +53,7 @@ export const prisma: DbClient = usingJsonStore
       createJsonDbClient()) as unknown as DbClient)
   : ((globalForPrisma.prisma ??= new PrismaClient()) as unknown as DbClient);
 
-const cookieName = "event_planner_session";
+const cookieName = GUEST_SESSION_COOKIE;
 const sessionLength = 30 * 24 * 60 * 60 * 1000;
 const hash = (value: string) =>
   createHash("sha256").update(value).digest("hex");
@@ -154,9 +155,9 @@ export async function readJson(
 
 /**
  * Validates the scalar Event fields from a request body against the Event
- * model. `organizationId`, if present, is only type-checked here — the route
- * is responsible for always setting the real association from the
- * authenticated session rather than trusting a client-supplied value.
+ * model. `organizationId` is deliberately not read: the route sets it from
+ * the session (lib/workspace.ts), and accepting it here would let an update
+ * move an event into another workspace.
  */
 export function parseEventInput(body: Record<string, any>, partial = false) {
   const data: Record<string, any> = {};
@@ -220,9 +221,6 @@ export function parseEventInput(body: Record<string, any>, partial = false) {
     else data.ticketPrice = body.ticketPrice;
   }
 
-  if (body.organizationId) {
-    data.organizationId = String(body.organizationId).trim();
-  }
   if (data.date && !/^\d{4}-\d{2}-\d{2}$/.test(data.date))
     errors.push("date must use YYYY-MM-DD");
   if (data.startTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(data.startTime))

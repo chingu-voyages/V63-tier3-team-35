@@ -1,76 +1,46 @@
 import { useEffect, useState } from "react";
-import { currentDeviceUniqueId } from "@/lib/auth/ui";
+import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import type { EventRow } from "../types";
 
-export function useEvents(accessMode: string | null) {
-  const [dataSetType, setDataSetType] = useState<"sample" | "empty" | null>(
-    null,
-  );
-  const [events, setEvents] = useState<EventRow[]>([]);
-  // The workspace id: attendance figures in Compare are limited to its events
-  const [organizationId, setOrganizationId] = useState<string | null>(null);
-
-  async function fetchEvents(associationId: string | null) {
-    try {
-      const url = associationId
-        ? `/api/events?orgId=${associationId}&isPub=true`
-        : `/api/events`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data && Array.isArray(data.events)) {
-        setEvents(data.events);
-      } else {
-        throw new Error("Invalid response data");
-      }
-    } catch (error) {
-      console.error("Error fetching events:", error);
-    }
+/** A guest who chose "Start with empty workspace" on the home page */
+function choseEmptyWorkspace() {
+  try {
+    const guest = JSON.parse(localStorage.getItem("guestOrganizer") ?? "{}");
+    return guest.dataset === "empty";
+  } catch {
+    return false;
   }
+}
+
+/**
+ * The events to list: the current workspace's own, plus every public event
+ * as sample data unless a guest asked for an empty workspace.
+ *
+ * Which workspace that is comes from the session on the server. Nothing here
+ * chooses it, so there is no id to pass and no way to ask for someone else's.
+ */
+export function useEvents() {
+  const { id: organizationId, isGuest } = useWorkspace();
+  const [events, setEvents] = useState<EventRow[]>([]);
 
   useEffect(() => {
-    // if mode is guest, check kind of dataset selected; sample | empty
-    //     --> empty set shows a ui that its empty set, and a button to create a new event
-    //     --> sample set seeks the currentUserDeviceId[using fingerprintJS]; use that id to check if any sets were created by user in DB
-    //          --> still on sample set, if no sets were created by user, show the buttons; create new event & load sample data [fetching all event data marked as public]
-    //
+    let cancelled = false;
+    const includePublic = !(isGuest && choseEmptyWorkspace());
 
-    async function checkUserDeviceId() {
-      return await currentDeviceUniqueId();
-    }
+    fetch(`/api/events?isPub=${includePublic}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!Array.isArray(data?.events))
+          throw new Error("Invalid response data");
+        if (!cancelled) setEvents(data.events);
+      })
+      .catch((error) => console.error("Error fetching events:", error));
 
-    if (accessMode === "guest") {
-      const guestAccessData = localStorage.getItem("guestOrganizer");
-      if (guestAccessData) {
-        const { dataset } = JSON.parse(guestAccessData);
-        if (dataset === "empty") {
-          setDataSetType("empty");
-        } else if (dataset === "sample") {
-          setDataSetType("sample");
+    return () => {
+      cancelled = true;
+    };
+  }, [isGuest]);
 
-          checkUserDeviceId().then((deviceId) => {
-            if (deviceId && deviceId !== "unknown-device-id") {
-              // fetch all events created by this deviceId
-              setOrganizationId(deviceId);
-              fetchEvents(deviceId);
-            }
-          });
-        }
-      }
-    } else {
-      // No ?mode=guest doesn't mean there's no workspace: this browser's
-      // device id may already own events from an earlier visit, so look
-      // those up first and only fall back to the org-less (public) fetch
-      // when there's genuinely no device id to key off.
-      checkUserDeviceId().then((deviceId) => {
-        if (deviceId && deviceId !== "unknown-device-id") {
-          setOrganizationId(deviceId);
-          fetchEvents(deviceId);
-        } else {
-          fetchEvents(null);
-        }
-      });
-    }
-  }, [accessMode]);
-
-  return { events, dataSetType, organizationId };
+  // The workspace id tells "ours" from "public" in the past events list
+  return { events, organizationId };
 }

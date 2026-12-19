@@ -154,14 +154,13 @@ async function saveAttendee(
 }
 
 /**
- * Bind eventId and organizationId before passing this to useActionState,
- * e.g. createAttendee.bind(null, eventId, organizationId). On success it
+ * Bind eventId before passing this to useActionState, e.g.
+ * createAttendee.bind(null, eventId). On success it
  * reports the generated registration ID instead of redirecting, so the form
  * can show it to the organizer.
  */
 export async function createAttendee(
   eventId: string,
-  organizationId: string,
   _previous: AttendeeState,
   formData: FormData,
 ): Promise<AttendeeState> {
@@ -174,7 +173,7 @@ export async function createAttendee(
     };
 
   const result = await saveAttendee(
-    `/api/events/${eventId}/attendees?orgId=${encodeURIComponent(organizationId)}`,
+    `/api/events/${eventId}/attendees`,
     "POST",
     data,
     "We couldn't add the attendee. Please try again.",
@@ -189,11 +188,10 @@ export async function createAttendee(
   };
 }
 
-/** Bind eventId, attendeeId and organizationId before use, as above */
+/** Bind eventId and attendeeId before use, as above */
 export async function updateAttendee(
   eventId: string,
   attendeeId: string,
-  organizationId: string,
   _previous: AttendeeState,
   formData: FormData,
 ): Promise<AttendeeState> {
@@ -206,7 +204,7 @@ export async function updateAttendee(
     };
 
   const result = await saveAttendee(
-    `/api/events/${eventId}/attendees/${attendeeId}?orgId=${encodeURIComponent(organizationId)}`,
+    `/api/events/${eventId}/attendees/${attendeeId}`,
     "PUT",
     data,
     "We couldn't save the changes. Please try again.",
@@ -225,7 +223,6 @@ export async function updateAttendee(
 export async function setCheckIn(
   eventId: string,
   attendeeId: string,
-  organizationId: string,
   checkedIn: boolean,
 ): Promise<
   { checkIn: CheckInRecord | null; duplicate?: boolean } | { error: string }
@@ -235,7 +232,7 @@ export async function setCheckIn(
     : "We couldn't undo the check-in. Please try again.";
   try {
     const response = await fetch(
-      `/api/events/${eventId}/attendees/${attendeeId}/check-in?orgId=${encodeURIComponent(organizationId)}`,
+      `/api/events/${eventId}/attendees/${attendeeId}/check-in`,
       { method: checkedIn ? "POST" : "DELETE" },
     );
     const body = await response.json().catch(() => null);

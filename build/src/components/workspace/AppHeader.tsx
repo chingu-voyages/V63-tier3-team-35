@@ -2,34 +2,31 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NavItem } from "./NavItem";
-import type { WorkspaceSummary } from "@/lib/types";
 import { useEffect, useState } from "react";
 import { Badge } from "../ui/badge";
-import { useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useWorkspace } from "./WorkspaceProvider";
+import { useSignupPrompt } from "./SignupPrompt";
 
 type Props = {
   accountInitials: string;
 };
 
 export function AppHeader({ accountInitials }: Props) {
-  const accessMode = useSearchParams().get("mode");
-  const [workspace, setWorkspace] = useState<WorkspaceSummary | null>(null);
+  // Name and guest status come from the session, via the (workspace) layout
+  const workspace = useWorkspace();
+  const promptSignup = useSignupPrompt();
+  const [hasSampleData, setHasSampleData] = useState(false);
   const pathname = usePathname();
   const isResults = pathname === "/results";
 
   useEffect(() => {
-    const guestAccessData = localStorage.getItem("guestOrganizer");
-    if (guestAccessData) {
-      const parsedData = JSON.parse(guestAccessData);
-      const workspaceSummary: WorkspaceSummary = {
-        id: "guest-workspace",
-        name: parsedData.organization || "Guest Workspace",
-        isGuest: true,
-        hasSampleData: parsedData.dataset === "sample",
-        eventsWithAttendance: 0,
-      };
-      setWorkspace(workspaceSummary);
+    // Only the sample-data choice is still kept in the browser
+    try {
+      const guest = JSON.parse(localStorage.getItem("guestOrganizer") ?? "{}");
+      setHasSampleData(guest.dataset === "sample");
+    } catch {
+      setHasSampleData(false);
     }
   }, []);
 
@@ -52,14 +49,16 @@ export function AppHeader({ accountInitials }: Props) {
 
       <button
         type="button"
-        aria-haspopup="menu"
-        aria-label={`Switch workspace, current: ${workspace?.name}`}
+        aria-haspopup={workspace.isGuest ? "dialog" : "menu"}
+        aria-label={`Switch workspace, current: ${workspace.name}`}
+        // A guest has the one trial workspace: switching needs an account
+        onClick={workspace.isGuest ? () => promptSignup("workspace") : undefined}
         className="flex h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
       >
-        <span className="max-w-48 truncate">{workspace?.name}</span>
+        <span className="max-w-48 truncate">{workspace.name}</span>
       </button>
 
-      {workspace?.hasSampleData && accessMode != null && (
+      {workspace.isGuest && hasSampleData && (
         <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
           Sample data
         </span>
@@ -75,13 +74,15 @@ export function AppHeader({ accountInitials }: Props) {
         <NavItem href="/results" className={navLinkClass(isResults)}>
           Results
         </NavItem>
-        {accessMode && <Badge>{accessMode + " mode"}</Badge>}
+        {workspace.isGuest && <Badge>guest mode</Badge>}
       </nav>
 
       <div className="ml-auto flex items-center gap-2">
-        {workspace?.isGuest && (
+        {workspace.isGuest && (
           <button
             type="button"
+            aria-haspopup="dialog"
+            onClick={() => promptSignup("save")}
             className="flex h-9 items-center justify-center rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
           >
             Save workspace

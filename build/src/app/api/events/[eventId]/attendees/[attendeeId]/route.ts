@@ -11,6 +11,7 @@ import {
   attachAttendeeUsers,
   attachCheckIns,
 } from "@/lib/db";
+import { authorizeWorkspace } from "@/lib/workspace";
 
 type Context = { params: Promise<{ eventId: string; attendeeId: string }> };
 
@@ -19,13 +20,14 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 /**
  * /events/:eventId/attendees/:attendeeId
  *
- *  - GET ?orgId=<id>  -> one attendee with its `user` and `checkIn` attached
- *  - PUT ?orgId=<id>  -> updates the person's details (fullName, email, city,
- *                        company, age, gender) and their registration (attendeeRole,
- *                        promoSourceCode, promoSourceOther). The registration
- *                        ID never changes.
+ *  - GET -> one attendee with its `user` and `checkIn` attached
+ *  - PUT -> updates the person's details (fullName, email, city,
+ *         company, age, gender) and their registration (attendeeRole,
+ *         promoSourceCode, promoSourceOther). The registration
+ *         ID never changes.
  *
- * Both are limited to the workspace that owns the event.
+ * Both are limited to the workspace that owns the event, which is read from
+ * the session (lib/workspace.ts) and never from the request.
  */
 
 /** The attendee, but only when it belongs to an event this workspace owns */
@@ -48,8 +50,8 @@ export async function GET(request: Request, { params }: Context) {
 
   try {
     const { eventId, attendeeId } = await params;
-    const organizationId = new URL(request.url).searchParams.get("orgId");
-    if (!organizationId) return jsonError("Sign in to view attendees.", 401);
+    const organizationId = await authorizeWorkspace();
+    if (organizationId instanceof Response) return organizationId;
 
     const row = await findOwnedAttendee(eventId, attendeeId, organizationId);
     if (!row) return jsonError("Attendee not found.", 404);
@@ -71,8 +73,8 @@ export async function PUT(request: Request, { params }: Context) {
 
   try {
     const { eventId, attendeeId } = await params;
-    const organizationId = new URL(request.url).searchParams.get("orgId");
-    if (!organizationId) return jsonError("Sign in to edit attendees.", 401);
+    const organizationId = await authorizeWorkspace();
+    if (organizationId instanceof Response) return organizationId;
 
     const existing = await findOwnedAttendee(
       eventId,

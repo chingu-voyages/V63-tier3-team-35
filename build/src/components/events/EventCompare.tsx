@@ -236,11 +236,9 @@ function toggle(set: Set<string>, id: string) {
 type Props = {
   /** Past events, most recent first */
   events: ComparableEvent[];
-  /** The workspace whose attendance figures may be shown */
-  organizationId: string | null;
 };
 
-export function EventCompare({ events, organizationId }: Props) {
+export function EventCompare({ events }: Props) {
   // null while the figures are still loading
   const [loaded, setLoaded] = useState<Record<string, EventStats> | null>(null);
   const stats = loaded ?? {};
@@ -250,9 +248,9 @@ export function EventCompare({ events, organizationId }: Props) {
   const [fields, setFields] = useState(() => new Set(DEFAULT_FIELDS));
 
   useEffect(() => {
-    if (!organizationId) return;
     let cancelled = false;
-    fetch(`/api/events/stats?orgId=${encodeURIComponent(organizationId)}`)
+    // Figures for the current workspace's own events only
+    fetch("/api/events/stats")
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
         if (!cancelled) setLoaded(data?.stats ?? {});
@@ -261,7 +259,7 @@ export function EventCompare({ events, organizationId }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [organizationId]);
+  }, []);
 
   const types = [...new Set(events.map((event) => event.eventType))];
   const listed =
@@ -279,8 +277,7 @@ export function EventCompare({ events, organizationId }: Props) {
       .flatMap((field) => field.rows),
   })).filter((group) => group.rows.length > 0);
   const missingStats =
-    (loaded !== null || !organizationId) &&
-    compared.some((event) => !stats[event.id]);
+    loaded !== null && compared.some((event) => !stats[event.id]);
 
   return (
     <div className="mt-4 space-y-4">
