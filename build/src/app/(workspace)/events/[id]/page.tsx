@@ -11,7 +11,7 @@ import {
   formatTicketPrice,
   isPastEvent,
 } from "@/lib/event-format";
-import { currentDeviceUniqueId } from "@/lib/auth/ui";
+import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EditEventModal } from "@/components/events/EditEventModal";
 import { AttendeeList } from "@/components/events/AttendeeList";
@@ -24,9 +24,9 @@ type Status = "loading" | "ready" | "not-found" | "error";
 /** The workspace's own event, or anyone's public one; a 404 or any other
  *  failure is reported rather than swallowed, so the page can tell the
  *  three cases apart. */
-async function fetchEvent(eventId: string, organizationId: string) {
+async function fetchEvent(eventId: string) {
   try {
-    const res = await fetch(`/api/events/${eventId}?orgId=${organizationId}`);
+    const res = await fetch(`/api/events/${eventId}`);
     if (res.status === 404) return { status: "not-found" as const };
     if (!res.ok) return { status: "error" as const };
     const data = await res.json();
@@ -122,7 +122,7 @@ function EventNotFound() {
 export default function EventDetailsPage() {
   const { id } = useParams() as { id: string };
   const [event, setEvent] = useState<any>(null);
-  const [organizationId, setOrganizationId] = useState("");
+  const { id: organizationId } = useWorkspace();
   const [status, setStatus] = useState<Status>("loading");
   const [editOpen, setEditOpen] = useState(false);
   // Ending is asked twice: there is no way to reopen an event afterwards
@@ -139,22 +139,20 @@ export default function EventDetailsPage() {
   const load = useCallback(
     async (showLoading: boolean) => {
       if (showLoading) setStatus("loading");
-      const orgId = organizationId || (await currentDeviceUniqueId());
-      if (!organizationId) setOrganizationId(orgId);
-      const result = await fetchEvent(id, orgId);
+      const result = await fetchEvent(id);
       if (result.status === "ready") {
         setEvent(result.event);
         setCheckedInCount(result.event.checkedInCount ?? null);
       }
       setStatus(result.status);
     },
-    [id, organizationId],
+    [id],
   );
 
   const endEvent = async () => {
     setEndState("saving");
     try {
-      const res = await fetch(`/api/events/${id}?orgId=${organizationId}`, {
+      const res = await fetch(`/api/events/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "COMPLETED" }),
@@ -193,8 +191,7 @@ export default function EventDetailsPage() {
 
   // Public events from other workspaces come back with their owner's
   // organizationId too, so only an exact match means "ours to edit"
-  const canEdit =
-    Boolean(organizationId) && event?.organizationId === organizationId;
+  const canEdit = event?.organizationId === organizationId;
 
   const facts = [
     { label: "Type", value: eventTypeLabel(event?.eventType ?? "") },
@@ -338,7 +335,7 @@ export default function EventDetailsPage() {
 
       {/* Completed events only, and only for the workspace that ran them */}
       {canEdit && isPastEvent(event) && (
-        <EventAnalysis eventId={id} organizationId={organizationId} />
+        <EventAnalysis eventId={id} />
       )}
 
       {canEdit && (
@@ -362,7 +359,6 @@ export default function EventDetailsPage() {
           </div>
           <AttendeeList
             eventId={id}
-            organizationId={organizationId}
             onCheckedInCountChange={setCheckedInCount}
           />
         </section>
@@ -371,7 +367,7 @@ export default function EventDetailsPage() {
       {canEdit && (
         <EditEventModal
           event={event}
-          action={updateEvent.bind(null, event.id, organizationId)}
+          action={updateEvent.bind(null, event.id)}
           timezones={timezones}
           open={editOpen}
           onOpenChange={setEditOpen}

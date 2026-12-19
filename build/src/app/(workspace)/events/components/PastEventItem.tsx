@@ -33,10 +33,7 @@ export const PastEventItem = ({
   // The list also carries other workspaces' public events; the analysis API
   // refuses those, so they get no button at all
   const owned = Boolean(organizationId) && event.organizationId === organizationId;
-  const { state, analysis, error, analyze } = useEventAnalysis(
-    event.id,
-    owned ? organizationId : null,
-  );
+  const { state, analysis, error, analyze } = useEventAnalysis(event.id, owned);
   // An analysis saved on an earlier visit starts folded away so the list
   // stays scannable; one you just asked for opens by itself
   const [open, setOpen] = useState(false);

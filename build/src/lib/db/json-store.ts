@@ -304,6 +304,59 @@ export function createJsonDbClient() {
     },
 
     organization: {
+      async findUnique({
+        where,
+        select,
+      }: {
+        where: { id?: string; userId?: string };
+        select?: any;
+      }) {
+        const row = getStore().organizations.find((o) =>
+          where.id !== undefined ? o.id === where.id : o.userId === where.userId,
+        );
+        if (!row) return null;
+        const hydrated = { ...row, createdAt: new Date(row.createdAt) };
+        return select ? pick(hydrated, select) : hydrated;
+      },
+      async update({
+        where,
+        data,
+      }: {
+        where: { id: string };
+        data: Partial<Pick<OrganizationRow, "name" | "isGuest" | "userId">>;
+      }) {
+        const row = getStore().organizations.find((o) => o.id === where.id);
+        if (!row) throw new JsonDbError("P2025", "Record not found.");
+        Object.assign(row, data);
+        return { ...row, createdAt: new Date(row.createdAt) };
+      },
+      // Only the shape lib/auth uses: find an account's workspace by its
+      // userId, or create it. `update` is always empty there, so it is unused.
+      async upsert({
+        where,
+        create,
+        select,
+      }: {
+        where: { userId: string };
+        create: { userId: string; name: string; isGuest?: boolean };
+        update?: object;
+        select?: any;
+      }) {
+        const store = getStore();
+        let row = store.organizations.find((o) => o.userId === where.userId);
+        if (!row) {
+          row = {
+            id: randomUUID(),
+            name: create.name,
+            isGuest: create.isGuest ?? true,
+            createdAt: new Date().toISOString(),
+            userId: create.userId,
+          };
+          store.organizations.push(row);
+        }
+        const hydrated = { ...row, createdAt: new Date(row.createdAt) };
+        return select ? pick(hydrated, select) : hydrated;
+      },
       async create({ data, select }: { data: any; select?: any }) {
         const store = getStore();
         const now = new Date().toISOString();

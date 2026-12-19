@@ -23,7 +23,6 @@ import {
 
 type Props = {
   eventId: string;
-  organizationId: string;
   /** Called with the number checked in whenever the loaded list changes */
   onCheckedInCountChange?: (count: number) => void;
 };
@@ -43,11 +42,7 @@ function formatCheckInTime(iso: string) {
  * The event's registration list: search by name or registration ID, check
  * attendees in (or undo it), and open each one for editing.
  */
-export function AttendeeList({
-  eventId,
-  organizationId,
-  onCheckedInCountChange,
-}: Props) {
+export function AttendeeList({ eventId, onCheckedInCountChange }: Props) {
   const [attendees, setAttendees] = useState<AttendeeRecord[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
@@ -61,11 +56,8 @@ export function AttendeeList({
   const [undoOpen, setUndoOpen] = useState(false);
 
   useEffect(() => {
-    if (!organizationId) return;
     let cancelled = false;
-    fetch(
-      `/api/events/${eventId}/attendees?orgId=${encodeURIComponent(organizationId)}`,
-    )
+    fetch(`/api/events/${eventId}/attendees`)
       .then((response) => (response.ok ? response.json() : Promise.reject()))
       .then((data) => {
         if (!cancelled) setAttendees(data.attendees ?? []);
@@ -76,7 +68,7 @@ export function AttendeeList({
     return () => {
       cancelled = true;
     };
-  }, [eventId, organizationId]);
+  }, [eventId]);
 
   const checkedInCount = attendees?.filter((a) => a.checkIn).length ?? null;
   useEffect(() => {
@@ -105,12 +97,7 @@ export function AttendeeList({
     setPendingIds((ids) => new Set(ids).add(attendee.id));
     setNotice(null);
 
-    const result = await setCheckIn(
-      eventId,
-      attendee.id,
-      organizationId,
-      checkingIn,
-    );
+    const result = await setCheckIn(eventId, attendee.id, checkingIn);
 
     setPendingIds((ids) => {
       const next = new Set(ids);

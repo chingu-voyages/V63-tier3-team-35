@@ -3,32 +3,33 @@ import {
   prisma,
   databaseUnavailable,
   handleDatabaseError,
-  jsonError,
   attachCheckIns,
 } from "@/lib/db";
 import { isPastEvent } from "@/lib/event-format";
+import { authorizeWorkspace } from "@/lib/workspace";
 
 type Tally = { registered: number; checkedIn: number };
 
 /**
  * /events/stats
  *
- *  - GET ?orgId=<id> -> turnout for each of the workspace's past events,
- *                       keyed by event id:
- *                         { registered, checkedIn, byRole, bySource }
- *                       `byRole` / `bySource` map an AttendeeRole /
- *                       PromoSourceCode (or "UNKNOWN" when not recorded) to
- *                       { registered, checkedIn }.
+ *  - GET -> turnout for each of the current workspace's past events,
+ *         (the workspace comes from the session, never from the request)
+ *         keyed by event id:
+ *         { registered, checkedIn, byRole, bySource }
+ *         `byRole` / `bySource` map an AttendeeRole /
+ *         PromoSourceCode (or "UNKNOWN" when not recorded) to
+ *         { registered, checkedIn }.
  *
  * Attendance is the organizer's to see, so only events the workspace owns
  * are included; public events from other workspaces are left out.
  */
-export async function GET(request: Request) {
+export async function GET() {
   const unavailable = databaseUnavailable();
   if (unavailable) return unavailable;
   try {
-    const organizationId = new URL(request.url).searchParams.get("orgId");
-    if (!organizationId) return jsonError("Sign in to view event stats.", 401);
+    const organizationId = await authorizeWorkspace();
+    if (organizationId instanceof Response) return organizationId;
 
     const events = await prisma.event.findMany({
       where: { organizationId },

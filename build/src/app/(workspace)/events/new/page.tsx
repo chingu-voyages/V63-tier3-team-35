@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getCurrentOrganizationId } from "@/lib/workspace";
+import { guestEventLimitReached } from "@/lib/guest-usage";
+import { SignupPromptCard } from "@/components/workspace/SignupPrompt";
 import { NewEventForm } from "./NewEventForm";
 
 export const metadata: Metadata = { title: "New event · Eventrix" };
@@ -20,6 +22,21 @@ export default async function NewEventPage() {
         }),
       )
     : false;
+
+  // A guest who has used their allowance gets the way to an account, not a
+  // form the API would refuse
+  if (organizationId && (await guestEventLimitReached(organizationId)))
+    return (
+      <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
+        <Link
+          href="/events"
+          className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+        >
+          ← All events
+        </Link>
+        <SignupPromptCard reason="events" />
+      </div>
+    );
 
   const timezones = ["UTC", ...Intl.supportedValuesOf("timeZone")];
 

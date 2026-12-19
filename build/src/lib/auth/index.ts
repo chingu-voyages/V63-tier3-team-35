@@ -1,11 +1,38 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
+import { memoryAdapter, type MemoryDB } from "better-auth/adapters/memory";
+import { dash } from "@better-auth/infra";
 import { headers } from "next/headers";
-import { prisma } from "@/lib/db";
-import { createId } from "@paralleldrive/cuid2";
+import { prisma, usingJsonStore } from "@/lib/db";
+
+// Accounts for the DB-less dev mode (see usingJsonStore): kept in memory next
+// to the JSON dataset and, like it, gone when the server restarts
+const globalForAuth = globalThis as unknown as { authMemoryDb?: MemoryDB };
+const authMemoryDb = (globalForAuth.authMemoryDb ??= {
+  authUser: [],
+  authSession: [],
+  authAccount: [],
+  authVerification: [],
+});
 
 export const auth = betterAuth({
-  database: prismaAdapter(prisma, { provider: "postgresql" }),
+  database: usingJsonStore
+    ? memoryAdapter(authMemoryDb)
+    : prismaAdapter(prisma, { provider: "postgresql" }),
+  // The Auth* models in schema.prisma. `User` there is an event attendee.
+  user: {
+    modelName: "authUser",
+    additionalFields: {
+      referralSource: { type: "string", required: false },
+    },
+  },
+  // Connects this app to the Better Auth dashboard (dash.better-auth.com),
+  // which then receives sign-in activity and can manage users. It needs
+  // BETTER_AUTH_API_KEY from the dashboard's project settings, so it stays
+  // off wherever that is not set: DB-less dev, tests, a teammate's machine.
+  plugins: process.env.BETTER_AUTH_API_KEY ? [dash()] : [],
+  account: { modelName: "authAccount" },
+  verification: { modelName: "authVerification" },
   baseURL:
     process.env.BETTER_AUTH_URL ??
     (process.env.VERCEL_PROJECT_PRODUCTION_URL
@@ -35,7 +62,11 @@ export const auth = betterAuth({
         ]
       : []),
   ],
-  session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
+  session: {
+    modelName: "authSession",
+    expiresIn: 60 * 60 * 24 * 7,
+    updateAge: 60 * 60 * 24,
+  },
   ...(process.env.NODE_ENV === "development"
     ? {
         advanced: {
@@ -44,46 +75,6 @@ export const auth = betterAuth({
       }
     : {}),
 });
-
-async function createGuestOrganization(organizationId: string | null) {
-  const newOrganization = await prisma.organization.create({
-    data: {
-      id: organizationId ?? createId(),
-      name: "Guest workspace",
-      isGuest: true,
-      createdAt: new Date(),
-      events: undefined,
-      userId: null,
-      sessions: undefined,
-    },
-  });
-  return newOrganization;
-}
-
-export async function validateOrganizationId({
-  organizationId = null,
-  createIfMissing = false,
-}) {
-  if (organizationId !== null && organizationId !== undefined) {
-    const idTaken = await prisma.organization.findUnique({
-      where: { id: organizationId },
-      select: { id: true },
-    });
-    if (idTaken) return organizationId;
-    else if (!idTaken && createIfMissing) {
-      return (await createGuestOrganization(organizationId)).id;
-    } else {
-      throw new Error("ID not found & Not allowed to create a organization.");
-    }
-  } else {
-    if (createIfMissing) {
-      return (await createGuestOrganization(null)).id;
-    }
-    throw new Error(
-      " Not creating new organization for null or undefined organizationId.",
-    );
-  }
-}
 
 export async function getOrganizationId() {
   const session = await auth.api.getSession({ headers: await headers() });

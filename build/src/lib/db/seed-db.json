@@ -15,7 +15,15 @@
       "userId": null
     }
   ],
-  "organizationSessions": [],
+  "organizationSessions": [
+    {
+      "id": "seed-session-acme-e2e",
+      "tokenHash": "25602439ad3f01d935163cccfea034154bac09ea79baf8bac8a3464c837f4a28",
+      "organizationId": "seed-org-acme",
+      "expiresAt": "2099-01-01T00:00:00.000Z",
+      "createdAt": "2026-01-10T09:00:00.000Z"
+    }
+  ],
   "users": [
     {
       "id": "seed-user-ada",

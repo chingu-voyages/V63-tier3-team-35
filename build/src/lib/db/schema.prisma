@@ -163,3 +163,70 @@ model EventAnalysis {
   generatedAt DateTime @default(now())
   event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
 }
+
+// --- Accounts (better-auth) -------------------------------------------------
+// The tables better-auth reads and writes for email-and-password sign-in; see
+// lib/auth/index.ts for the matching `modelName` settings. They are named
+// Auth* because `User` above is already taken: that is a person registered
+// for an event, not someone who can log in. An account owns a workspace
+// through Organization.userId.
+
+model AuthUser {
+  id             String        @id
+  name           String
+  email          String        @unique
+  emailVerified  Boolean       @default(false)
+  image          String?
+  /// "How did you hear about us?" from the sign-up form
+  referralSource String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  sessions       AuthSession[]
+  accounts       AuthAccount[]
+}
+
+model AuthSession {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// One row per way of signing in. For email and password, providerId is
+/// "credential" and `password` holds the hash.
+model AuthAccount {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  password              String?
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  AuthUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AuthVerification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}

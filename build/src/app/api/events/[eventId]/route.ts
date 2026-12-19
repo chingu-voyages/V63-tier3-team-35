@@ -8,6 +8,7 @@ import {
   rejectCrossOrigin,
   parseEventInput,
 } from "@/lib/db";
+import { authorizeWorkspace } from "@/lib/workspace";
 
 type Context = { params: Promise<{ eventId: string }> };
 
@@ -19,36 +20,34 @@ type Context = { params: Promise<{ eventId: string }> };
  *    ---> for the owning workspace, also `checkedInCount`: attendees checked in so far.
  * */
 
-export async function GET(request: Request, { params }: Context) {
+export async function GET(_request: Request, { params }: Context) {
   const unavailable = databaseUnavailable();
   if (unavailable) return unavailable;
   try {
     const { eventId } = await params;
-    const { searchParams } = new URL(request.url);
-    const organizationId = searchParams.get("orgId");
+    const organizationId = await authorizeWorkspace();
+    if (organizationId instanceof Response) return organizationId;
 
-    if (organizationId) {
-      const ownedEvent = await prisma.event.findFirst({
-        where: { id: eventId, organizationId },
-        include: { _count: { select: { attendees: true } } },
+    const ownedEvent = await prisma.event.findFirst({
+      where: { id: eventId, organizationId },
+      include: { _count: { select: { attendees: true } } },
+    });
+    if (ownedEvent) {
+      // Attendance is the organizer's to see, so only the owning workspace
+      // gets it; public viewers below do not.
+      const checkedInCount = await prisma.checkIn.count({
+        where: { attendee: { eventId } },
       });
-      if (ownedEvent) {
-        // Attendance is the organizer's to see, so only the owning workspace
-        // gets it; public viewers below do not.
-        const checkedInCount = await prisma.checkIn.count({
-          where: { attendee: { eventId } },
-        });
-        return NextResponse.json({
-          event: { ...ownedEvent, checkedInCount },
-        });
-      } else {
-        const publicEvent = await prisma.event.findFirst({
-          where: { id: eventId, isPublic: true },
-          include: { _count: { select: { attendees: true } } },
-        });
-        if (publicEvent) return NextResponse.json({ event: publicEvent });
-      }
+      return NextResponse.json({
+        event: { ...ownedEvent, checkedInCount },
+      });
     }
+
+    const publicEvent = await prisma.event.findFirst({
+      where: { id: eventId, isPublic: true },
+      include: { _count: { select: { attendees: true } } },
+    });
+    if (publicEvent) return NextResponse.json({ event: publicEvent });
 
     return NextResponse.json({ error: "Event not found." }, { status: 404 });
   } catch (error) {
@@ -62,9 +61,8 @@ export async function PUT(request: Request, { params }: Context) {
   const unavailable = databaseUnavailable();
   if (unavailable) return unavailable;
   try {
-    const { searchParams } = new URL(request.url);
-    const organizationId = searchParams.get("orgId");
-    if (!organizationId) return jsonError("Sign in to update events.", 401);
+    const organizationId = await authorizeWorkspace();
+    if (organizationId instanceof Response) return organizationId;
     const { eventId } = await params;
     const body = await readJson(request);
     if (!body) return jsonError("Request body must be a JSON object.", 400);

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { SavedEventAnalysis } from "@/lib/event-analysis";
 import type { AnalysisState } from "../types";
+import { useSignupPrompt } from "@/components/workspace/SignupPrompt";
+import { GUEST_LIMIT_CODE } from "@/lib/guest-limits";
 
 const FALLBACK_ERROR =
   "We couldn't analyze this event. Your data wasn't changed. Try again in a few minutes.";
@@ -10,22 +12,18 @@ const FALLBACK_ERROR =
  * (re)creates it. Talks to /api/events/:id/analysis, which saves every
  * result with the event, so a reload shows the last one without asking again.
  *
- * Pass `organizationId` as null for events the workspace doesn't own: the
- * hook then stays idle and makes no requests.
+ * Pass `owned` as false for events the workspace doesn't own: the hook then
+ * stays idle and makes no requests (the API would refuse them anyway).
  */
-export const useEventAnalysis = (
-  eventId: string,
-  organizationId: string | null,
-) => {
+export const useEventAnalysis = (eventId: string, owned: boolean) => {
   const [analysis, setAnalysis] = useState<SavedEventAnalysis | null>(null);
   const [state, setState] = useState<AnalysisState>(
-    organizationId ? "checking" : "idle",
+    owned ? "checking" : "idle",
   );
   const [error, setError] = useState<string | null>(null);
+  const promptSignup = useSignupPrompt();
 
-  const url = organizationId
-    ? `/api/events/${eventId}/analysis?orgId=${encodeURIComponent(organizationId)}`
-    : null;
+  const url = owned ? `/api/events/${eventId}/analysis` : null;
 
   useEffect(() => {
     if (!url) return;
@@ -55,6 +53,12 @@ export const useEventAnalysis = (
     try {
       const res = await fetch(url, { method: "POST" });
       const data = await res.json().catch(() => null);
+      // A guest out of analyses: not a failure, a prompt to sign up
+      if (data?.code === GUEST_LIMIT_CODE) {
+        setState(analysis ? "done" : "idle");
+        promptSignup("analysis");
+        return;
+      }
       if (!res.ok || !data?.analysis) {
         setError(data?.error ?? FALLBACK_ERROR);
         setState("error");

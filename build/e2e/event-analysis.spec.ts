@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { signInToSeedWorkspace } from "./session";
 
 // From src/lib/db/seed-db.json: a past event owned by the seed workspace
-const ORG = "seed-org-acme";
 const EVENT = "seed-event-demo-day";
 const analysisUrl = `**/api/events/${EVENT}/analysis*`;
 
@@ -36,10 +36,8 @@ const ANALYSIS = {
   },
 };
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript((org) => {
-    localStorage.setItem("currentDeviceUniqueId", org);
-  }, ORG);
+test.beforeEach(async ({ page, baseURL }) => {
+  await signInToSeedWorkspace(page, baseURL);
 });
 
 test.describe("analyzing a completed event from the Past tab", () => {

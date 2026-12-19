@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { SavedEventAnalysis } from "@/lib/event-analysis";
+import { useSignupPrompt } from "@/components/workspace/SignupPrompt";
+import { GUEST_LIMIT_CODE } from "@/lib/guest-limits";
 
 const formatGeneratedAt = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", {
@@ -25,13 +27,7 @@ function Lines() {
  * The "Analyze event" action for a completed event, and the saved result.
  * Rendered only for the owning workspace: the API refuses everyone else.
  */
-export function EventAnalysis({
-  eventId,
-  organizationId,
-}: {
-  eventId: string;
-  organizationId: string;
-}) {
+export function EventAnalysis({ eventId }: { eventId: string }) {
   const [analysis, setAnalysis] = useState<SavedEventAnalysis | null>(null);
   // "checking" covers the first look for a saved analysis, so the empty
   // state is not flashed at someone who already has one
@@ -39,8 +35,9 @@ export function EventAnalysis({
     "checking",
   );
   const [error, setError] = useState<string | null>(null);
+  const promptSignup = useSignupPrompt();
 
-  const url = `/api/events/${eventId}/analysis?orgId=${organizationId}`;
+  const url = `/api/events/${eventId}/analysis`;
 
   useEffect(() => {
     let cancelled = false;
@@ -64,7 +61,9 @@ export function EventAnalysis({
     try {
       const res = await fetch(url, { method: "POST" });
       const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.analysis)
+      // A guest out of analyses: not a failure, a prompt to sign up
+      if (data?.code === GUEST_LIMIT_CODE) promptSignup("analysis");
+      else if (!res.ok || !data?.analysis)
         setError(
           data?.error ?? "We couldn't analyze this event. Please try again.",
         );

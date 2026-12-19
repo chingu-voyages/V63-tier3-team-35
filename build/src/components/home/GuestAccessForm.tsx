@@ -36,6 +36,7 @@ export const GuestAccessForm = () => {
     register,
     control,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<GuestAccessFormValues>({
     resolver: zodResolver(guestAccessSchema),
@@ -47,7 +48,8 @@ export const GuestAccessForm = () => {
   });
 
   const onSubmit = async (data: GuestAccessFormValues) => {
-    submitGuestAccess(data);
+    const message = await submitGuestAccess(data);
+    if (message) setError("root", { message });
   };
 
   return (
@@ -152,6 +154,12 @@ export const GuestAccessForm = () => {
               {errors.dataset?.message ?? ""}
             </p>
           </div>
+
+          {errors.root?.message && (
+            <p className="text-xs text-destructive" role="alert">
+              {errors.root.message}
+            </p>
+          )}
 
           <Button
             type="submit"

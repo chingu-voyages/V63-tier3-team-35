@@ -7,7 +7,6 @@ import {
   EXPECTED_ROLE_FIELDS,
   isValidTimezone,
 } from "@/lib/event-format";
-import { currentDeviceUniqueId } from "@/lib/auth/ui";
 
 export type NewEventState = {
   /** Form-level message, shown above the fields */
@@ -168,16 +167,19 @@ export async function createEvent(
 
   let eventId: string;
   try {
-    const organizationId = await currentDeviceUniqueId();
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_SITE_URL}/api/events`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...data, organizationId }),
-      },
-    );
-    const eventData = await response.json();
+    // The API files the event under the workspace in the caller's session
+    const response = await fetch("/api/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const eventData = await response.json().catch(() => null);
+    if (!response.ok || !eventData?.eventId)
+      return {
+        message:
+          eventData?.error ?? "We couldn't save the event. Please try again.",
+        values,
+      };
     eventId = eventData.eventId;
   } catch (error) {
     console.error("createEvent failed", error);
@@ -191,15 +193,14 @@ export async function createEvent(
 }
 
 /**
- * Bind eventId and organizationId before passing this to useActionState,
- * e.g. updateEvent.bind(null, event.id, organizationId). Unlike
+ * Bind eventId before passing this to useActionState, e.g.
+ * updateEvent.bind(null, event.id). Unlike
  * createEvent it never redirects: the edit form lives in a modal over the
  * details page, so a successful save just reports `success` and lets the
  * caller close the modal and re-fetch the event.
  */
 export async function updateEvent(
   eventId: string,
-  organizationId: string,
   _previous: NewEventState,
   formData: FormData,
 ): Promise<NewEventState> {
@@ -213,14 +214,11 @@ export async function updateEvent(
     };
 
   try {
-    const response = await fetch(
-      `http://localhost:3000/api/events/${eventId}?orgId=${organizationId}`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      },
-    );
+    const response = await fetch(`/api/events/${eventId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
     if (!response.ok) {
       const body = await response.json().catch(() => null);
       return {

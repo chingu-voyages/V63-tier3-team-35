@@ -24,7 +24,7 @@ type NewEventState = {
 type Props = {
   event: any;
   /**
-   * The bound server action, e.g. updateEvent.bind(null, event.id, organizationId).
+   * The bound server action, e.g. updateEvent.bind(null, event.id).
    * Passed in by the page instead of imported here, so this component
    * doesn't need to know actions.ts's actual path in your route tree.
    */

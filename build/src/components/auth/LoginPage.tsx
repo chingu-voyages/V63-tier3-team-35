@@ -1,33 +1,55 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Button } from "@/components/ui/button";
 
+import { authClient } from "@/lib/auth/client";
+import { claimGuestWorkspace } from "@/lib/auth/actions";
 import { loginSchema } from "@/lib/auth/schema";
 import { FormField } from "../FormField/FormField";
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export const LoginPage = () => {
+  const router = useRouter();
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: "",
       password: "",
+      rememberMe: true,
     },
   });
 
   const onSubmit = async (data: LoginFormValues) => {
-    console.log(data);
-    // TODO: Add login API request
+    const { error } = await authClient.signIn.email(data);
+    if (error) {
+      // One message for a wrong password and an unknown email, so the form
+      // does not reveal which addresses have accounts
+      setError("root", {
+        message:
+          error.status === 401
+            ? "That email and password don't match an account."
+            : "We couldn't sign you in. Please try again.",
+      });
+      return;
+    }
+    // Someone who was trying the app as a guest brings that work with them
+    await claimGuestWorkspace().catch((claimError) =>
+      console.error("claimGuestWorkspace failed", claimError),
+    );
+    // The session cookie is set: the (workspace) guard lets this through
+    router.push("/events");
   };
 
   return (
@@ -69,8 +91,8 @@ export const LoginPage = () => {
               <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
                 <input
                   className="size-4 rounded border-border accent-primary focus-visible:ring-2 focus-visible:ring-ring"
-                  name="rememberMe"
                   type="checkbox"
+                  {...register("rememberMe")}
                 />
                 Remember me
               </label>
@@ -82,6 +104,12 @@ export const LoginPage = () => {
                 Forgot password?
               </Link>
             </div>
+
+            {errors.root?.message && (
+              <p className="pb-3 text-xs text-destructive" role="alert">
+                {errors.root.message}
+              </p>
+            )}
 
             <Button
               className="mb-4 h-11 w-full rounded-md text-sm"

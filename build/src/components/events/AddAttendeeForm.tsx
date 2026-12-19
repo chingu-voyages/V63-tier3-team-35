@@ -1,12 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { dangerText } from "@/components/events/EventFormFields";
 import { AttendeeFields } from "@/components/events/AttendeeFormFields";
-import { currentDeviceUniqueId } from "@/lib/auth/ui";
 import {
   createAttendee,
   type AttendeeState,
@@ -14,13 +13,12 @@ import {
 
 type FormProps = {
   eventId: string;
-  organizationId: string;
   onAddAnother: () => void;
 };
 
-function Form({ eventId, organizationId, onAddAnother }: FormProps) {
+function Form({ eventId, onAddAnother }: FormProps) {
   const [state, formAction, pending] = useActionState<AttendeeState, FormData>(
-    createAttendee.bind(null, eventId, organizationId),
+    createAttendee.bind(null, eventId),
     {},
   );
   const values = state.values ?? {};
@@ -95,7 +93,7 @@ function Form({ eventId, organizationId, onAddAnother }: FormProps) {
         <Button
           type="submit"
           size="lg"
-          disabled={pending || !organizationId}
+          disabled={pending}
           className="h-10 px-5 text-xs"
         >
           {pending ? "Adding…" : "Add attendee"}
@@ -116,21 +114,14 @@ function Form({ eventId, organizationId, onAddAnother }: FormProps) {
 }
 
 const AddAttendeeForm = ({ eventId }: { eventId: string }) => {
-  const [organizationId, setOrganizationId] = useState("");
   // Changing the key remounts Form, which is what clears it for the next
   // attendee after "Add another"
   const [formKey, setFormKey] = useState(0);
-
-  // The workspace id lives in the browser, so it arrives after first render
-  useEffect(() => {
-    currentDeviceUniqueId().then(setOrganizationId);
-  }, []);
 
   return (
     <Form
       key={formKey}
       eventId={eventId}
-      organizationId={organizationId}
       onAddAnother={() => setFormKey((key) => key + 1)}
     />
   );

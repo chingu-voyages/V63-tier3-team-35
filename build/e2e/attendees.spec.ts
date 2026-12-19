@@ -1,17 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signInToSeedWorkspace } from "./session";
 
 // From src/lib/db/seed-db.json
-const ORG = "seed-org-acme";
 const EVENT = "seed-event-demo-day";
 const eventUrl = `/events/${EVENT}`;
 const newAttendeeUrl = `${eventUrl}/attendees/new`;
 
-// The app reads its workspace id from localStorage (lib/auth/ui.ts), so
-// setting it before the page loads makes the browser the seed workspace
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript((org) => {
-    localStorage.setItem("currentDeviceUniqueId", org);
-  }, ORG);
+test.beforeEach(async ({ page, baseURL }) => {
+  await signInToSeedWorkspace(page, baseURL);
 });
 
 const unique = (name: string) =>
