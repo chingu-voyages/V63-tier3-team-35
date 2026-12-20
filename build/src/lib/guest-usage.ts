@@ -4,6 +4,7 @@ import {
   GUEST_ANALYSIS_LIMIT,
   GUEST_EVENT_LIMIT,
   GUEST_LIMIT_CODE,
+  GUEST_PROMO_LIMIT,
 } from "@/lib/guest-limits";
 
 /** The ids of a guest workspace's events, or null when it is an account's */
@@ -43,6 +44,17 @@ export async function guestAnalysisLimitReached(
   );
   const analysed = eventIds.filter((_, index) => saved[index]);
   return !analysed.includes(eventId) && analysed.length >= GUEST_ANALYSIS_LIMIT;
+}
+
+/** True when a guest workspace has generated all the promotional copy it may */
+export async function guestPromoLimitReached(organizationId: string) {
+  const eventIds = await guestEventIds(organizationId);
+  if (eventIds === null) return false;
+  if (!eventIds.length) return false;
+  const drafts = await prisma.promoDraft.count({
+    where: { eventId: { in: eventIds } },
+  });
+  return drafts >= GUEST_PROMO_LIMIT;
 }
 
 /** The 403 for a guest limit; the UI answers its `code` with a sign-up prompt */

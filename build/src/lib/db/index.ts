@@ -27,6 +27,7 @@ type DbClient = Pick<
   | "attendee"
   | "checkIn"
   | "eventAnalysis"
+  | "promoDraft"
   | "$transaction"
 >;
 

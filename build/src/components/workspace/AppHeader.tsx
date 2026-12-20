@@ -7,12 +7,9 @@ import { Badge } from "../ui/badge";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "./WorkspaceProvider";
 import { useSignupPrompt } from "./SignupPrompt";
+import { AccountMenu } from "./AccountMenu";
 
-type Props = {
-  accountInitials: string;
-};
-
-export function AppHeader({ accountInitials }: Props) {
+export function AppHeader() {
   // Name and guest status come from the session, via the (workspace) layout
   const workspace = useWorkspace();
   const promptSignup = useSignupPrompt();
@@ -88,13 +85,7 @@ export function AppHeader({ accountInitials }: Props) {
             Save workspace
           </button>
         )}
-        <button
-          type="button"
-          aria-label="Account menu"
-          className="flex size-9 items-center justify-center rounded-full border border-border bg-secondary text-[13px] font-medium text-secondary-foreground"
-        >
-          {accountInitials}
-        </button>
+        <AccountMenu />
       </div>
     </header>
   );

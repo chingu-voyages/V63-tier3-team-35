@@ -4,6 +4,7 @@ import { AppHeader } from "@/components/workspace/AppHeader";
 import { WorkspaceProvider } from "@/components/workspace/WorkspaceProvider";
 import { SignupPromptProvider } from "@/components/workspace/SignupPrompt";
 import { Footer } from "@/components/layout/Footer";
+import { LogoLoader } from "@/components/layout/LogoLoader";
 import { getCurrentWorkspace } from "@/lib/workspace";
 
 // Every page in here depends on the visitor's session, so there is nothing
@@ -26,7 +27,7 @@ async function WorkspaceGate({ children }: { children: React.ReactNode }) {
     <WorkspaceProvider workspace={workspace}>
       {/* Guests are a trial: this is how the pages ask them to sign up */}
       <SignupPromptProvider>
-        <AppHeader accountInitials="KA" />
+        <AppHeader />
         <main className="flex w-full flex-1 flex-col">{children}</main>
         <Footer />
       </SignupPromptProvider>
@@ -41,7 +42,9 @@ export default function WorkspaceLayout({
 }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <Suspense fallback="Loading...">
+      <Suspense
+        fallback={<LogoLoader size="lg" label="Loading your workspace" />}
+      >
         <WorkspaceGate>{children}</WorkspaceGate>
       </Suspense>
     </div>

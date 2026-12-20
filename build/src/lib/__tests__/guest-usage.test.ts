@@ -97,3 +97,34 @@ describe("guest analysis limit", () => {
     );
   });
 });
+
+describe("guest promotional copy limit", () => {
+  const DRAFT = {
+    targetAudience: "Founders",
+    purpose: "Fill the room",
+    tone: "friendly",
+    callToAction: "Register",
+    emailSubject: "Join us",
+    emailBody: "Body",
+    socialCaption: "Caption",
+  };
+  const addDrafts = async (eventId: string, count: number) => {
+    for (let i = 0; i < count; i += 1)
+      await db.prisma.promoDraft.create({ data: { ...DRAFT, eventId } });
+  };
+
+  test("a guest can generate up to the limit, revisions included", async () => {
+    const guest = await workspace(true, 1, 0);
+    assert.equal(await usage.guestPromoLimitReached(guest.id), false);
+    await addDrafts(guest.events[0], 4);
+    assert.equal(await usage.guestPromoLimitReached(guest.id), false);
+    await addDrafts(guest.events[0], 1);
+    assert.equal(await usage.guestPromoLimitReached(guest.id), true);
+  });
+
+  test("an account's workspace is never limited", async () => {
+    const account = await workspace(false, 1, 0);
+    await addDrafts(account.events[0], 8);
+    assert.equal(await usage.guestPromoLimitReached(account.id), false);
+  });
+});

@@ -31,6 +31,10 @@ test("signing up opens the account's own workspace", async ({ page }) => {
   // The workspace is named after the account, and is not a guest one
   await expect(page.getByText("Ngozi Adeyemi")).toBeVisible();
   await expect(page.getByText("guest mode")).toBeHidden();
+  // The account button carries their own initials
+  await expect(page.getByRole("button", { name: "Account menu" })).toHaveText(
+    "NA",
+  );
 });
 
 test("logging in returns to the same workspace, with what was saved in it", async ({
@@ -103,4 +107,27 @@ test("an email that already has an account cannot sign up again", async ({
     page.getByText("An account with this email already exists."),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/signup$/);
+});
+
+test("signing out from the account menu closes the workspace", async ({
+  page,
+}) => {
+  const email = newEmail();
+  await signUp(page, "Bisi Alade", email);
+  await expect(page).toHaveURL(/\/events$/);
+
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+
+  // Back on the home page, and the session really is gone
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText("Instant Guest Access")).toBeVisible();
+  await page.goto("/events");
+  await expect(page).toHaveURL(/\/#guest-access$/);
+  expect((await page.request.get("/api/events")).status()).toBe(401);
+
+  // The account is still there to log back in to
+  await logIn(page, email, PASSWORD);
+  await expect(page).toHaveURL(/\/events$/);
+  await expect(page.getByText("Bisi Alade")).toBeVisible();
 });

@@ -16,6 +16,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { EditEventModal } from "@/components/events/EditEventModal";
 import { AttendeeList } from "@/components/events/AttendeeList";
 import { EventAnalysis } from "@/components/events/EventAnalysis";
+import { PromoCopy } from "@/components/events/PromoCopy";
+import { LogoLoader } from "@/components/layout/LogoLoader";
 // Relative, same as NewEventForm's import — adjust only if this file moves
 import { updateEvent } from "../actions";
 
@@ -37,30 +39,6 @@ async function fetchEvent(eventId: string) {
     console.error("Error fetching event:", error);
     return { status: "error" as const };
   }
-}
-
-function EventSkeleton() {
-  return (
-    <div className="mx-auto w-full max-w-3xl animate-pulse px-4 py-8 sm:px-6">
-      <div className="h-3 w-20 rounded bg-muted" />
-      <div className="mt-4 h-7 w-2/3 rounded bg-muted" />
-      <div className="mt-3 h-3 w-1/3 rounded bg-muted" />
-      <Card className="mt-6 p-4">
-        <div className="grid gap-x-6 gap-y-4 sm:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i}>
-              <div className="h-2.5 w-16 rounded bg-muted" />
-              <div className="mt-2 h-3.5 w-24 rounded bg-muted" />
-            </div>
-          ))}
-        </div>
-      </Card>
-      <div className="mt-6 space-y-2">
-        <div className="h-3 w-full rounded bg-muted" />
-        <div className="h-3 w-5/6 rounded bg-muted" />
-      </div>
-    </div>
-  );
 }
 
 function EventError({ onRetry }: { onRetry: () => void }) {
@@ -179,7 +157,7 @@ export default function EventDetailsPage() {
     [],
   );
 
-  if (status === "loading") return <EventSkeleton />;
+  if (status === "loading") return <LogoLoader label="Loading event" />;
   if (status === "error") return <EventError onRetry={() => load(true)} />;
   if (status === "not-found") return <EventNotFound />;
 
@@ -331,6 +309,15 @@ export default function EventDetailsPage() {
             {registrationUrl}
           </a>
         </p>
+      )}
+
+      {/* Upcoming events only: there is nothing to promote once it is over */}
+      {canEdit && !isPastEvent(event) && (
+        <PromoCopy
+          eventId={id}
+          event={event}
+          onEventChanged={() => load(false)}
+        />
       )}
 
       {/* Completed events only, and only for the workspace that ran them */}

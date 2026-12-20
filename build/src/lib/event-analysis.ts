@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { requestJson } from "@/lib/ai-config/json-completion";
 import { EXPECTED_ROLE_FIELDS, eventTypeLabel } from "@/lib/event-format";
 
 /**
@@ -195,14 +196,8 @@ export function buildEventMetrics(
   };
 }
 
-/** A failure the organizer can be told about, with the HTTP status to use */
-export class AnalysisError extends Error {
-  status: number;
-  constructor(message: string, status: number) {
-    super(message);
-    this.status = status;
-  }
-}
+// Kept under its old name: the route and the tests know it as this
+export { AiServiceError as AnalysisError } from "@/lib/ai-config/json-completion";
 
 const SECTION_GUIDES = {
   summary:
@@ -231,15 +226,6 @@ You are given the event's figures as JSON. They are already correct and complete
 export async function writeEventAnalysis(
   metrics: EventMetrics,
 ): Promise<{ sections: EventAnalysisSections; model: string }> {
-  if (!process.env.OPENROUTER_API_KEY)
-    throw new AnalysisError("The AI service is not set up yet.", 503);
-
-  // Imported here, not at the top: the OpenAI client throws as soon as it is
-  // constructed without a key, which would break this module for everyone
-  const { chatClient, ANALYSIS_MODEL, ANALYSIS_FALLBACK_MODELS } = await import(
-    "@/lib/ai-config/openrouter"
-  );
-
   const wanted = (["summary", "size", "demographics", "revenue"] as const).filter(
     (key) => key === "summary" || metrics[key] !== null,
   );
@@ -247,78 +233,14 @@ export async function writeEventAnalysis(
     Object.fromEntries(wanted.map((key) => [key, z.string().trim().min(1)])),
   );
 
-  let content: string | null | undefined;
-  let model = ANALYSIS_MODEL;
-  try {
-    const completion = await chatClient.chat.completions.create(
-      {
-        model: ANALYSIS_MODEL,
-        messages: [
-          {
-            role: "system",
-            content: `${SYSTEM_PROMPT}\n\nAnswer with one JSON object and nothing else. It has exactly these keys, each a string:\n${wanted
-              .map((key) => `- "${key}": ${SECTION_GUIDES[key]}`)
-              .join("\n")}`,
-          },
-          { role: "user", content: JSON.stringify(metrics) },
-        ],
-        // JSON mode, not a JSON schema: the free Gemma endpoint accepts
-        // `response_format` but not schema-enforced output, so the shape is
-        // spelled out in the prompt and checked below
-        response_format: { type: "json_object" },
-        // @ts-expect-error `models` and `provider` are OpenRouter routing
-        // extensions. Free models are often rate-limited upstream, so the
-        // fallbacks are tried in order when the first choice is unavailable
-        models: [ANALYSIS_MODEL, ...ANALYSIS_FALLBACK_MODELS],
-        // Only route to providers that honour JSON mode
-        provider: { require_parameters: true },
-      },
-      // A good answer takes 10 to 20 seconds, but close to 30 when the first
-      // model is down and OpenRouter has to work through the fallbacks. Two
-      // attempts of 40 seconds stay inside the route's 90 second limit
-      { timeout: 40_000, maxRetries: 1 },
-    );
-    content = completion.choices[0]?.message?.content;
-    // The model that actually answered, which may be a fallback
-    model = completion.model || ANALYSIS_MODEL;
-  } catch (error) {
-    console.error("Event analysis request failed", error);
-    const status = (error as { status?: number } | null)?.status;
-    if (status === 429)
-      throw new AnalysisError(
-        "The AI service is busy or has reached its daily limit. Try again later.",
-        429,
-      );
-    // The SDK's timeout error carries no status, only its class
-    const { APIConnectionTimeoutError } = await import("openai");
-    if (error instanceof APIConnectionTimeoutError)
-      throw new AnalysisError(
-        "The AI service took too long to answer. Try again in a moment.",
-        504,
-      );
-    throw new AnalysisError(
-      "The AI service could not be reached. Try again in a moment.",
-      502,
-    );
-  }
-
-  // JSON mode promises valid JSON, not the right keys: take the outermost
-  // object and check it before trusting it
-  const json = content?.slice(content.indexOf("{"), content.lastIndexOf("}") + 1);
-  let parsed: z.infer<typeof sectionSchema> | null = null;
-  try {
-    const result = sectionSchema.safeParse(JSON.parse(json || ""));
-    if (result.success) parsed = result.data;
-  } catch {
-    // Not JSON at all: handled below with the same message
-  }
-  if (!parsed) {
-    console.error("Event analysis came back in an unexpected shape", content);
-    throw new AnalysisError(
-      "The AI service returned an answer we couldn't read. Try again.",
-      502,
-    );
-  }
+  const { data: parsed, model } = await requestJson({
+    label: "Event analysis",
+    system: `${SYSTEM_PROMPT}\n\nAnswer with one JSON object and nothing else. It has exactly these keys, each a string:\n${wanted
+      .map((key) => `- "${key}": ${SECTION_GUIDES[key]}`)
+      .join("\n")}`,
+    user: JSON.stringify(metrics),
+    schema: sectionSchema,
+  });
 
   return {
     model,

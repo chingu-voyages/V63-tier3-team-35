@@ -12,10 +12,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { GUEST_ANALYSIS_LIMIT, GUEST_EVENT_LIMIT } from "@/lib/guest-limits";
+import {
+  GUEST_ANALYSIS_LIMIT,
+  GUEST_EVENT_LIMIT,
+  GUEST_PROMO_LIMIT,
+} from "@/lib/guest-limits";
 
 /** What the guest was trying to do when they were asked to sign up */
-export type SignupReason = "save" | "workspace" | "events" | "analysis";
+export type SignupReason = "save" | "workspace" | "events" | "analysis" | "promo";
 
 const plural = (count: number, noun: string) =>
   `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -39,6 +43,10 @@ const COPY: Record<SignupReason, { title: string; description: string }> = {
   analysis: {
     title: "Sign up to analyze more events",
     description: `As a guest you can analyze ${plural(GUEST_ANALYSIS_LIMIT, "event")}. ${KEEP}`,
+  },
+  promo: {
+    title: "Sign up to write more promotional copy",
+    description: `As a guest you can generate ${plural(GUEST_PROMO_LIMIT, "draft")}, revisions included. ${KEEP}`,
   },
 };
 

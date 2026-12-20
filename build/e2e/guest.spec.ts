@@ -83,6 +83,17 @@ test.describe("guest mode is a trial", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 
+    // No account, so nothing to sign out of: the menu offers the way in.
+    // Its initials are the workspace's, the only name a guest has given.
+    await expect(
+      page.getByRole("button", { name: "Account menu" }),
+    ).toHaveText("KL");
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await expect(page.getByRole("menuitem", { name: "Sign up" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Log in" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Sign out" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
     await page.getByRole("button", { name: /Switch workspace/ }).click();
     await expect(dialog).toContainText("Sign up to manage workspaces");
     await dialog.getByRole("link", { name: "Sign up" }).click();
@@ -103,6 +114,10 @@ test.describe("saving a guest workspace", () => {
     await expect(page.getByText("Kora Labs")).toBeVisible();
     await expect(page.getByText("Launch Night")).toBeVisible();
     await expect(page.getByText("guest mode")).toBeHidden();
+    // The workspace keeps its name, but the initials are now the person's
+    await expect(
+      page.getByRole("button", { name: "Account menu" }),
+    ).toHaveText("NA");
     await expect(
       page.getByRole("button", { name: "Save workspace" }),
     ).toHaveCount(0);

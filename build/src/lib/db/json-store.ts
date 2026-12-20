@@ -93,6 +93,22 @@ interface EventAnalysisRow {
   generatedAt: string;
 }
 
+interface PromoDraftRow {
+  id: string;
+  eventId: string;
+  parentDraftId: string | null;
+  targetAudience: string;
+  purpose: string;
+  tone: string;
+  callToAction: string;
+  revisionRequest: string | null;
+  emailSubject: string;
+  emailBody: string;
+  socialCaption: string;
+  editedByUser: boolean;
+  createdAt: string;
+}
+
 interface Store {
   organizations: OrganizationRow[];
   organizationSessions: SessionRow[];
@@ -101,6 +117,7 @@ interface Store {
   attendees: AttendeeRow[];
   checkIns: CheckInRow[];
   eventAnalyses: EventAnalysisRow[];
+  promoDrafts: PromoDraftRow[];
 }
 
 function emptyStore(): Store {
@@ -112,6 +129,7 @@ function emptyStore(): Store {
     attendees: [],
     checkIns: [],
     eventAnalyses: [],
+    promoDrafts: [],
   };
 }
 
@@ -132,6 +150,7 @@ function loadSeed(): Store {
     attendees: raw.attendees ?? [],
     checkIns: raw.checkIns ?? [],
     eventAnalyses: raw.eventAnalyses ?? [],
+    promoDrafts: raw.promoDrafts ?? [],
   };
 }
 
@@ -570,6 +589,65 @@ export function createJsonDbClient() {
           rows.push(row);
         }
         return { ...row, generatedAt: new Date(row.generatedAt) };
+      },
+    },
+
+    // Promotional copy: every generation and revision is its own row
+    promoDraft: {
+      async findMany({
+        where,
+        orderBy,
+        take,
+      }: {
+        where?: any;
+        orderBy?: any;
+        take?: number;
+      }) {
+        // `??=` covers a store created before this model existed
+        const rows = (getStore().promoDrafts ??= []).filter((d) =>
+          matchWhere(d, where),
+        );
+        return applyOrderBy(rows, orderBy)
+          .slice(0, take)
+          .map((d) => ({ ...d, createdAt: new Date(d.createdAt) }));
+      },
+      async findFirst({ where }: { where?: any }) {
+        const row = (getStore().promoDrafts ??= []).find((d) =>
+          matchWhere(d, where),
+        );
+        return row ? { ...row, createdAt: new Date(row.createdAt) } : null;
+      },
+      async count({ where }: { where?: any } = {}) {
+        return (getStore().promoDrafts ??= []).filter((d) =>
+          matchWhere(d, where),
+        ).length;
+      },
+      async create({ data }: { data: any }) {
+        const row: PromoDraftRow = {
+          id: randomUUID(),
+          eventId: data.eventId,
+          parentDraftId: data.parentDraftId ?? null,
+          targetAudience: data.targetAudience,
+          purpose: data.purpose,
+          tone: data.tone,
+          callToAction: data.callToAction,
+          revisionRequest: data.revisionRequest ?? null,
+          emailSubject: data.emailSubject,
+          emailBody: data.emailBody,
+          socialCaption: data.socialCaption,
+          editedByUser: data.editedByUser ?? false,
+          createdAt: new Date().toISOString(),
+        };
+        (getStore().promoDrafts ??= []).push(row);
+        return { ...row, createdAt: new Date(row.createdAt) };
+      },
+      async update({ where, data }: { where: { id: string }; data: any }) {
+        const row = (getStore().promoDrafts ??= []).find(
+          (d) => d.id === where.id,
+        );
+        if (!row) throw new JsonDbError("P2025", "Record not found.");
+        Object.assign(row, data);
+        return { ...row, createdAt: new Date(row.createdAt) };
       },
     },
 

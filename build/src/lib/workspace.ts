@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { getOrganizationId } from "@/lib/auth";
+import { getOrganizationId, getSignedInUser } from "@/lib/auth";
 import {
   createGuestSession,
   jsonError,
@@ -8,7 +8,13 @@ import {
 } from "@/lib/db";
 
 /** What the browser is told about the workspace it is signed in to */
-export type CurrentWorkspace = { id: string; name: string; isGuest: boolean };
+export type CurrentWorkspace = {
+  id: string;
+  name: string;
+  isGuest: boolean;
+  /** The signed-in person's name (their email if they gave none); null for a guest */
+  accountName: string | null;
+};
 
 /**
  * The organization behind the current request: a signed-in account first,
@@ -34,10 +40,18 @@ export async function getCurrentOrganizationId(): Promise<string | null> {
 export async function getCurrentWorkspace(): Promise<CurrentWorkspace | null> {
   const id = await getCurrentOrganizationId();
   if (!id) return null;
-  return prisma.organization.findUnique({
+  const organization = await prisma.organization.findUnique({
     where: { id },
     select: { id: true, name: true, isGuest: true },
   });
+  if (!organization) return null;
+  // A workspace can be named after an organisation rather than a person
+  // (one saved from guest mode keeps its name), so the name comes from the
+  // account itself
+  const user = organization.isGuest
+    ? null
+    : await getSignedInUser().catch(() => null);
+  return { ...organization, accountName: user ? user.name || user.email : null };
 }
 
 /**

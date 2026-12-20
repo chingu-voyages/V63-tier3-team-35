@@ -19,10 +19,8 @@ export const MetricCards = ({ data }: { data: ChannelResult[] }) => {
   }, null);
 
   const unknownRow = data.find((r) => r.channel === "UNKNOWN");
-  const unknownReg = unknownRow?.registered ?? 0;
-  const unknownAttended = unknownRow?.attended ?? 0;
-  const unknownTotal = unknownReg + unknownAttended;
-  const unknownPct = pct(unknownTotal, totalRegistered + totalAttended);
+  // The share of registrations with no source recorded
+  const unknownPct = pct(unknownRow?.registered ?? 0, totalRegistered);
 
   const cards = [
     {

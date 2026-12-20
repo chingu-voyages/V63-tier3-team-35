@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import { useForm } from "react-hook-form";
 
@@ -10,6 +11,7 @@ import { FormField } from "../FormField/FormField";
 import { Button } from "@/components/ui/button";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { authClient } from "@/lib/auth/client";
 import { forgotPasswordSchema } from "@/lib/auth/schema";
 
 type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
@@ -18,6 +20,7 @@ export const ForgotPasswordPage = () => {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<ForgotPasswordFormValues>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -26,10 +29,51 @@ export const ForgotPasswordPage = () => {
     },
   });
 
+  // The address a link was requested for, once it has been
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
   const onSubmit = async (data: ForgotPasswordFormValues) => {
-    console.log(data);
-    // TODO: Add forgot password API request
+    const { error } = await authClient
+      .requestPasswordReset({ email: data.email, redirectTo: "/reset-password" })
+      .catch(() => ({ error: { status: 0 } }));
+    if (error) {
+      setError("root", {
+        message:
+          error.status === 429
+            ? "Too many attempts. Wait a minute and try again."
+            : "We couldn't send the link. Please try again.",
+      });
+      return;
+    }
+    setSentTo(data.email);
   };
+
+  // The same answer whether or not the address has an account, so this page
+  // cannot be used to find out who has signed up
+  if (sentTo)
+    return (
+      <section className="flex w-full flex-1 items-center justify-center bg-background px-5 py-8 sm:py-8 sm:px-8">
+        <div className="w-full max-w-[440px] text-center">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">
+            Check your email
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground" role="status">
+            If there&apos;s an account for{" "}
+            <span className="font-medium text-foreground">{sentTo}</span>,
+            we&apos;ve sent it a link to reset the password. The link works for
+            one hour.
+          </p>
+          <p className="mt-[20px] text-sm text-muted-foreground">
+            <Link
+              className="font-medium text-primary underline-offset-4 hover:underline"
+              href="/login"
+            >
+              Back to sign in
+            </Link>
+          </p>
+        </div>
+      </section>
+    );
 
   return (
     <section className="flex w-full flex-1 items-center justify-center bg-background px-5 py-8 sm:py-8 sm:px-8">
@@ -58,6 +102,12 @@ export const ForgotPasswordPage = () => {
               registration={register("email")}
               error={errors.email?.message}
             />
+
+            {errors.root?.message && (
+              <p className="text-xs text-destructive" role="alert">
+                {errors.root.message}
+              </p>
+            )}
 
             <Button
               className="h-11 w-full rounded-md text-sm mt-2"
