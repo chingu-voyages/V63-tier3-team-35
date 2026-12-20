@@ -57,6 +57,11 @@ export async function requestJson<T>({
         models: [ANALYSIS_MODEL, ...ANALYSIS_FALLBACK_MODELS],
         // Only route to providers that honour JSON mode
         provider: { require_parameters: true },
+        // The fallback models think before they write, which took over 20
+        // seconds and ran into the timeout below; at low effort the same
+        // answer takes about 5. Not "none": some of them refuse to switch
+        // reasoning off and answer 400
+        reasoning: { effort: "low" },
       },
       // A good answer takes 10 to 20 seconds, but close to 30 when the first
       // model is down and OpenRouter has to work through the fallbacks. Two
