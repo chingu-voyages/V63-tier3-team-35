@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { EditEventModal } from "@/components/events/EditEventModal";
 import { AttendeeList } from "@/components/events/AttendeeList";
 import { EventAnalysis } from "@/components/events/EventAnalysis";
+import { PromoCopy } from "@/components/events/PromoCopy";
 import { LogoLoader } from "@/components/layout/LogoLoader";
 // Relative, same as NewEventForm's import — adjust only if this file moves
 import { updateEvent } from "../actions";
@@ -308,6 +309,15 @@ export default function EventDetailsPage() {
             {registrationUrl}
           </a>
         </p>
+      )}
+
+      {/* Upcoming events only: there is nothing to promote once it is over */}
+      {canEdit && !isPastEvent(event) && (
+        <PromoCopy
+          eventId={id}
+          event={event}
+          onEventChanged={() => load(false)}
+        />
       )}
 
       {/* Completed events only, and only for the workspace that ran them */}

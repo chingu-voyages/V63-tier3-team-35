@@ -55,6 +55,7 @@ export const SourceChart = ({ data }: { data: ChannelResult[] }) => {
 
           <XAxis
             type="number"
+            allowDecimals={false}
             tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
             tickLine={false}
             axisLine={false}
