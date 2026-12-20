@@ -83,8 +83,7 @@ test.describe("guest mode is a trial", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 
-    // No account, so nothing to sign out of: the menu offers the way in.
-    // Its initials are the workspace's, the only name a guest has given.
+    // No account, so nothing to sign out of: the menu offers the way in
     await expect(
       page.getByRole("button", { name: "Account menu" }),
     ).toHaveText("KL");

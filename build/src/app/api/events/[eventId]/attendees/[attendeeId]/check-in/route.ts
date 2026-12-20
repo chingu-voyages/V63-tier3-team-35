@@ -12,17 +12,10 @@ type Context = { params: Promise<{ eventId: string; attendeeId: string }> };
 
 /**
  * /events/:eventId/attendees/:attendeeId/check-in
- *
- *  - POST   -> checks the attendee in and returns the new
- *         `checkIn` (201). If they are already checked in
- *         it answers 409 with the existing `checkIn`, so
- *         the original time is kept and nothing is counted
- *         twice.
- *  - DELETE -> undoes the check-in and returns `checkIn: null`.
- *         Safe to repeat.
- *
- * Both are limited to the workspace that owns the event, which is read from
- * the session (lib/workspace.ts) and never from the request.
+ * - POST -> checks the attendee in (201); 409 with the existing `checkIn` if
+ *   already checked in
+ * - DELETE -> undoes the check-in; safe to repeat
+ * Owning workspace only, read from the session.
  */
 
 /** True when the attendee belongs to an event this workspace owns */

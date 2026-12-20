@@ -51,8 +51,8 @@ export function AttendeeList({ eventId, onCheckedInCountChange }: Props) {
   // a double click cannot send a second one
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<Notice | null>(null);
-  // Undoing asks first. The attendee is kept after the prompt closes so its
-  // text does not blank out while the dialog animates away.
+  // Undoing asks first. The attendee is kept after closing so the dialog text
+  // does not blank out while it animates away.
   const [undoTarget, setUndoTarget] = useState<AttendeeRecord | null>(null);
   const [undoOpen, setUndoOpen] = useState(false);
 
@@ -87,11 +87,9 @@ export function AttendeeList({ eventId, onCheckedInCountChange }: Props) {
   }, [attendees, query]);
 
   /**
-   * "Check in" stays available on a checked-in attendee: the request still
-   * goes to the server, which refuses it and returns the original record, so
-   * the organizer is told when they were checked in and nothing is recorded
-   * twice. Undoing is its own button, and goes through the confirmation
-   * prompt at the bottom of this component first.
+   * "Check in" stays enabled for a checked-in attendee: the server refuses it
+   * and returns the original record, so nothing is recorded twice. Undo is a
+   * separate button with a confirmation.
    */
   async function changeCheckIn(attendee: AttendeeRecord, checkingIn: boolean) {
     if (pendingIds.has(attendee.id)) return;

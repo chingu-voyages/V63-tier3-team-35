@@ -28,8 +28,8 @@ export async function guestEventLimitReached(organizationId: string) {
 }
 
 /**
- * True when a guest workspace has used up its analyses and `eventId` would
- * be one more. An event it has already analysed can always be run again.
+ * True when a guest workspace has used up its analyses and `eventId` would be
+ * one more. An event already analysed can always be re-run.
  */
 export async function guestAnalysisLimitReached(
   organizationId: string,

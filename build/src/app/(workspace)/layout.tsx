@@ -12,12 +12,9 @@ import { getCurrentWorkspace } from "@/lib/workspace";
 export const instant = false;
 
 /**
- * The guard for everything under (workspace): /events, /results and their
- * sub-pages. Only a signed-in account or a guest session gets past it;
- * anyone else is sent to the guest form on the home page.
- *
- * This keeps people out of the pages. It is not what protects the data: the
- * API reads the session again on every request (authorizeWorkspace).
+ * Guards every page under (workspace): no account or guest session means a
+ * redirect to the guest form. The data is protected separately: the API
+ * checks the session on every request (authorizeWorkspace).
  */
 async function WorkspaceGate({ children }: { children: React.ReactNode }) {
   const workspace = await getCurrentWorkspace();

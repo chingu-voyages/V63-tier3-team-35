@@ -78,10 +78,9 @@ const FIELDS = [
 const EMAIL = /^\S+@\S+\.\S+$/;
 
 /**
- * Shared by createAttendee and updateAttendee so the edit form enforces
- * exactly the same rules as the add form. Returns the raw string `values`
- * (to repopulate the form on error), any `fieldErrors`, and the typed
- * `data` ready to send to the API.
+ * Shared by createAttendee and updateAttendee so both forms enforce the same
+ * rules. Returns the raw `values` (to refill the form), `fieldErrors`, and
+ * the typed `data` for the API.
  */
 function validateAttendeeFields(formData: FormData) {
   const text = (key: string) => {
@@ -154,10 +153,8 @@ async function saveAttendee(
 }
 
 /**
- * Bind eventId before passing this to useActionState, e.g.
- * createAttendee.bind(null, eventId). On success it
- * reports the generated registration ID instead of redirecting, so the form
- * can show it to the organizer.
+ * Bind eventId first: createAttendee.bind(null, eventId). Returns the
+ * generated registration ID instead of redirecting.
  */
 export async function createAttendee(
   eventId: string,
@@ -215,10 +212,8 @@ export async function updateAttendee(
 }
 
 /**
- * Checks an attendee in (POST) or reverses a check-in (DELETE). The API
- * answers a second check-in with 409 and the existing record, which is
- * reported as `duplicate` so the list can show the original time instead of
- * recording a new one.
+ * Checks an attendee in (POST) or reverses it (DELETE). A second check-in
+ * gets 409 from the API, reported as `duplicate` with the original record.
  */
 export async function setCheckIn(
   eventId: string,

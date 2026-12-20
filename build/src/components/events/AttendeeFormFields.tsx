@@ -22,8 +22,8 @@ type Props = {
 };
 
 /**
- * The attendee inputs, shared by the add and edit forms so both show the
- * same labels, placeholders and errors. Render inside a 6-column grid.
+ * The attendee inputs, shared by the add and edit forms so both show the same
+ * labels, placeholders and errors
  */
 export function AttendeeFields({ values, errors }: Props) {
   // Controlled because the "Where?" field appears as soon as Other is chosen

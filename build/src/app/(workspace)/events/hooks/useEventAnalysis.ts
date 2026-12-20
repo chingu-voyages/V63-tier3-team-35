@@ -9,11 +9,8 @@ const FALLBACK_ERROR =
 
 /**
  * The saved AI analysis of one completed event, and the action that
- * (re)creates it. Talks to /api/events/:id/analysis, which saves every
- * result with the event, so a reload shows the last one without asking again.
- *
- * Pass `owned` as false for events the workspace doesn't own: the hook then
- * stays idle and makes no requests (the API would refuse them anyway).
+ * (re)creates it. With `owned` false the hook stays idle and makes no
+ * requests.
  */
 export const useEventAnalysis = (eventId: string, owned: boolean) => {
   const [analysis, setAnalysis] = useState<SavedEventAnalysis | null>(null);

@@ -27,8 +27,8 @@ export const CHAT_MODEL =
 export const ANALYSIS_MODEL =
   process.env.OPENROUTER_ANALYSIS_MODEL ?? "google/gemma-4-31b-it:free";
 
-// Tried in order when ANALYSIS_MODEL is down or rate-limited upstream.
-// OpenRouter allows three models per request, so at most two fallbacks.
+// Tried in order when ANALYSIS_MODEL is down or rate-limited. OpenRouter
+// allows three models per request.
 export const ANALYSIS_FALLBACK_MODELS = [
   "z-ai/glm-5.3:free",
   "openrouter/free",

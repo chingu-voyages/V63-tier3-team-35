@@ -2,8 +2,7 @@ import { formatEventDate, formatTicketPrice } from "@/lib/event-format";
 
 /**
  * The confirmed facts promotional copy must carry, and the checks that they
- * are still there. No server-only imports: the event page uses the same
- * checks on a draft while the organizer edits it.
+ * are still there. Client-safe: no server-only imports.
  */
 
 export const PROMO_TONES = {
@@ -80,8 +79,8 @@ export type ConfirmedDetails = Record<DetailKey, string> & {
 const isHttpUrl = (value: string) => /^https?:\/\/\S+$/i.test(value);
 
 /**
- * The details an event still needs before copy can be written for it.
- * Nothing is ever guessed: the organizer is asked for these instead.
+ * The details an event still needs before copy can be written. They are asked
+ * for, never guessed.
  */
 export function missingDetails(event: PromoEventInput): DetailKey[] {
   const missing: DetailKey[] = [];
@@ -144,10 +143,8 @@ const MONTH_WORD =
   "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
 
 /**
- * Dates written in `text` that are not the event's, as they were written:
- * "12 December", "Dec 5th". The copy may have good reason to carry one (a
- * registration deadline, say), so this is for pointing them out, not for
- * refusing them.
+ * Dates in `text` that are not the event's. Flagged, not refused: a
+ * registration deadline is a legitimate one.
  */
 export function otherDatesInText(text: string, isoDate: string): string[] {
   const [, eventMonth, eventDay] = isoDate.split("-").map(Number);
@@ -190,9 +187,8 @@ function mentionsTime(text: string, startTime: string) {
 }
 
 /**
- * Which confirmed details `text` does not state. The date and time may be
- * worded differently ("10 December", "6pm"); the location and the link have
- * to appear as they are saved.
+ * Which confirmed details `text` does not state. Date and time may be
+ * reworded; location and link must match exactly.
  */
 export function missingFromText(
   text: string,
@@ -215,9 +211,8 @@ const EMAIL_LINE: Record<DetailKey, string> = {
 };
 
 /**
- * Makes sure generated copy states all four details by adding whichever the
- * model left out (or reworded beyond recognition), in their confirmed form.
- * The copy is never trusted to have them: this is the guarantee.
+ * Adds whichever of the four details the model left out, in their confirmed
+ * form
  */
 export function withConfirmedDetails<T extends { emailBody: string; socialCaption: string }>(
   copy: T,

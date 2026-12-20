@@ -6,10 +6,9 @@ import type { CurrentWorkspace } from "@/lib/workspace";
 const WorkspaceContext = createContext<CurrentWorkspace | null>(null);
 
 /**
- * Hands the workspace the server resolved from the session (see the
- * (workspace) layout) to client components. It is for display and for
- * telling "ours" from "public" in lists; it grants nothing. The API works out
- * the workspace from the session again on every request.
+ * Hands the workspace the server resolved from the session to client
+ * components. Display only: the API works out the workspace from the session
+ * itself.
  */
 export function WorkspaceProvider({
   workspace,

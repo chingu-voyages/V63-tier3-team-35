@@ -7,8 +7,8 @@ import { after } from "next/server";
 import { prisma, usingJsonStore } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 
-// Accounts for the DB-less dev mode (see usingJsonStore): kept in memory next
-// to the JSON dataset and, like it, gone when the server restarts
+// Accounts for the DB-less dev mode (see usingJsonStore): in memory, gone
+// when the server restarts
 const globalForAuth = globalThis as unknown as { authMemoryDb?: MemoryDB };
 const authMemoryDb = (globalForAuth.authMemoryDb ??= {
   authUser: [],
@@ -21,7 +21,7 @@ export const auth = betterAuth({
   database: usingJsonStore
     ? memoryAdapter(authMemoryDb)
     : prismaAdapter(prisma, { provider: "postgresql" }),
-  // The Auth* models in schema.prisma. `User` there is an event attendee.
+  // The Auth* models in schema.prisma; `User` there is an event attendee
   user: {
     modelName: "authUser",
     additionalFields: {
@@ -100,9 +100,8 @@ export const auth = betterAuth({
 });
 
 /**
- * The signed-in account behind this request, or null. Wrapped in `cache` so
- * that a page asking twice while it renders (once for the workspace, once for
- * the name in the header) reads the session only once.
+ * The signed-in account behind this request, or null. Cached so one render
+ * reads the session once.
  */
 export const getSignedInUser = cache(async () => {
   const session = await auth.api.getSession({ headers: await headers() });

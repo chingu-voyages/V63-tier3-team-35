@@ -1,10 +1,9 @@
 /**
- * What a guest (trial) workspace may do before it has to become an account.
- * Enforced on the server in lib/guest-usage.ts; the UI reads the same numbers
- * so its wording and the "sign up" prompts stay in step.
+ * Guest (trial) limits. Enforced in lib/guest-usage.ts; the UI reads the same
+ * numbers.
  */
 
-/** Events a guest workspace can hold. Creating another asks them to sign up. */
+/** Events a guest workspace can hold */
 export const GUEST_EVENT_LIMIT = 1;
 
 /** Different events a guest can run the AI analysis on. */

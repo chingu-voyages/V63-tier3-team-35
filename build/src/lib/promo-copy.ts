@@ -13,16 +13,10 @@ import {
 } from "@/lib/promo-details";
 
 /**
- * AI-written promotional copy for an upcoming event: an email (subject and
- * body) and a short social media caption.
- *
- * The model is given the event's confirmed details and the organizer's
- * brief, and nothing about attendees. Whatever it writes, the date, time,
- * location and registration link are checked afterwards and added in their
- * confirmed form if they are missing (see withConfirmedDetails).
- *
- * Server-side only. Client code takes its types and checks from
- * lib/promo-details.ts.
+ * AI-written promotional copy for an upcoming event: an email and a social
+ * caption. The date, time, location and registration link are checked after
+ * generation and added if missing (see withConfirmedDetails). Server-side
+ * only; client code uses lib/promo-details.ts.
  */
 
 const SYSTEM_PROMPT = `You write promotional copy for events on behalf of the people organizing them.
@@ -77,8 +71,8 @@ export function buildPromoRequest(
 }
 
 /**
- * Writes new copy from the brief or, with `revision`, a changed version of
- * an existing draft. Throws AiServiceError when the model cannot be used.
+ * Writes new copy from the brief or, with `revision`, a changed version of an
+ * existing draft. Throws AiServiceError.
  */
 export async function writePromoCopy(
   event: PromoEventInput,

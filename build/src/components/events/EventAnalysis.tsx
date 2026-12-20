@@ -23,10 +23,7 @@ function Lines() {
   );
 }
 
-/**
- * The "Analyze event" action for a completed event, and the saved result.
- * Rendered only for the owning workspace: the API refuses everyone else.
- */
+/** The "Analyze event" action for a completed event, and the saved result */
 export function EventAnalysis({ eventId }: { eventId: string }) {
   const [analysis, setAnalysis] = useState<SavedEventAnalysis | null>(null);
   // "checking" covers the first look for a saved analysis, so the empty

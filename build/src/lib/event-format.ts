@@ -1,4 +1,4 @@
-/** Display helpers for events. No server-only imports: used by client code too. */
+/** Display helpers for events. Client-safe: no server-only imports. */
 
 export const EVENT_TYPE_LABELS = {
   DEMO_DAY: "Demo day",
@@ -8,10 +8,7 @@ export const EVENT_TYPE_LABELS = {
   OTHER: "Other",
 } as const;
 
-/**
- * The expected audience of an event, one optional count per attendee role.
- * `role` is the AttendeeRole it is compared against once people register.
- */
+/** The expected audience of an event, one optional count per attendee role */
 export const EXPECTED_ROLE_FIELDS = [
   { key: "expectedFounders", role: "FOUNDER", label: "Founders" },
   { key: "expectedInvestors", role: "INVESTOR", label: "Investors" },
@@ -28,7 +25,7 @@ export function eventTypeLabel(eventType: string) {
   );
 }
 
-/** "2026-12-10" -> "Thu, 10 Dec 2026". Falls back to the raw value. */
+/** "2026-12-10" -> "Thu, 10 Dec 2026"; falls back to the raw value */
 export function formatEventDate(date: string) {
   const parsed = new Date(`${date}T12:00:00Z`);
   if (Number.isNaN(parsed.getTime())) return date;

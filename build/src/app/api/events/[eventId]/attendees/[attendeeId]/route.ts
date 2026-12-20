@@ -19,15 +19,10 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 
 /**
  * /events/:eventId/attendees/:attendeeId
- *
- *  - GET -> one attendee with its `user` and `checkIn` attached
- *  - PUT -> updates the person's details (fullName, email, city,
- *         company, age, gender) and their registration (attendeeRole,
- *         promoSourceCode, promoSourceOther). The registration
- *         ID never changes.
- *
- * Both are limited to the workspace that owns the event, which is read from
- * the session (lib/workspace.ts) and never from the request.
+ * - GET -> one attendee with its `user` and `checkIn`
+ * - PUT -> updates the person and their registration; the registration ID
+ *   never changes
+ * Owning workspace only, read from the session.
  */
 
 /** The attendee, but only when it belongs to an event this workspace owns */
@@ -96,8 +91,8 @@ export async function PUT(request: Request, { params }: Context) {
         { status: 400 },
       );
 
-    // Split the flat input back into the two rows it is stored in. Only
-    // fields that were sent are touched; registrationId is never editable.
+    // Split the flat input into the two rows it is stored in. Only fields
+    // that were sent are touched.
     const userData: Prisma.UserUpdateInput = {};
     if (data.fullName !== undefined) userData.fullName = data.fullName;
     if (data.email !== undefined) userData.email = data.email.toLowerCase();

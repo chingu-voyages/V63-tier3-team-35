@@ -10,12 +10,9 @@ export class AiServiceError extends Error {
 }
 
 /**
- * Asks the model for one JSON object and checks it against `schema`.
- * Shared by everything that needs structured output from the AI service
- * (event analysis, promotional copy), so they fail in the same ways and
- * with the same wording.
- *
- * `label` names the caller in the server log, e.g. "Event analysis".
+ * Asks the model for one JSON object and validates it against `schema`.
+ * Shared by event analysis and promotional copy. `label` names the caller in
+ * the server log.
  */
 export async function requestJson<T>({
   system,
@@ -31,8 +28,7 @@ export async function requestJson<T>({
   if (!process.env.OPENROUTER_API_KEY)
     throw new AiServiceError("The AI service is not set up yet.", 503);
 
-  // Imported here, not at the top: the OpenAI client throws as soon as it is
-  // constructed without a key, which would break this module for everyone
+  // Imported lazily: the OpenAI client throws when constructed without a key
   const { chatClient, ANALYSIS_MODEL, ANALYSIS_FALLBACK_MODELS } = await import(
     "@/lib/ai-config/openrouter"
   );
@@ -47,25 +43,18 @@ export async function requestJson<T>({
           { role: "system", content: system },
           { role: "user", content: user },
         ],
-        // JSON mode, not a JSON schema: the free Gemma endpoint accepts
-        // `response_format` but not schema-enforced output, so the shape is
-        // spelled out in the prompt and checked below
+        // JSON mode, not a JSON schema: the free models do not enforce
+        // schemas, so the shape is in the prompt and checked below
         response_format: { type: "json_object" },
-        // @ts-expect-error `models` and `provider` are OpenRouter routing
-        // extensions. Free models are often rate-limited upstream, so the
-        // fallbacks are tried in order when the first choice is unavailable
+        // @ts-expect-error OpenRouter extensions; fallbacks cover rate limits
         models: [ANALYSIS_MODEL, ...ANALYSIS_FALLBACK_MODELS],
         // Only route to providers that honour JSON mode
         provider: { require_parameters: true },
-        // The fallback models think before they write, which took over 20
-        // seconds and ran into the timeout below; at low effort the same
-        // answer takes about 5. Not "none": some of them refuse to switch
-        // reasoning off and answer 400
+        // Low effort: the fallback models otherwise think for 20+ seconds and
+        // hit the timeout. Not "none", which some of them reject with a 400.
         reasoning: { effort: "low" },
       },
-      // A good answer takes 10 to 20 seconds, but close to 30 when the first
-      // model is down and OpenRouter has to work through the fallbacks. Two
-      // attempts of 40 seconds stay inside the routes' 90 second limit
+      // Two 40-second attempts fit inside the routes' 90-second limit
       { timeout: 40_000, maxRetries: 1 },
     );
     content = completion.choices[0]?.message?.content;
@@ -79,10 +68,9 @@ export async function requestJson<T>({
         "The AI service is busy or has reached its daily limit. Try again later.",
         429,
       );
-    // The SDK's timeout error carries no status, only its class
+    // Also matched by name: `instanceof` fails when the SDK is loaded twice
     const { APIConnectionTimeoutError } = await import("openai");
-    // The class is also matched by name: under some loaders the SDK is
-    // loaded twice, and `instanceof` then misses its own error
+    // JSON mode guarantees valid JSON, not the right keys
     if (
       error instanceof APIConnectionTimeoutError ||
       (error as Error | null)?.constructor?.name === "APIConnectionTimeoutError"

@@ -37,21 +37,14 @@ const MISSING_DETAILS_CODE = "MISSING_DETAILS";
 
 /**
  * /events/:eventId/promo
- *
- *  - GET  -> { drafts }: the event's saved promotional copy, newest first
- *  - POST -> writes new copy with the AI service, saves it as a draft and
- *         returns it as { draft } (201). Two shapes of body:
- *           { targetAudience, purpose, tone, callToAction }
- *             a first draft from the organizer's brief
- *           { parentDraftId, revisionRequest }
- *             a changed version of an existing draft ("make it shorter");
- *             the brief is carried over from that draft
- *         Answers 422 with `code: "MISSING_DETAILS"` and `missing` when the
- *         event has no date, time, location or registration link: the copy
- *         states those, and they are asked for rather than made up.
- *
- * Both are limited to the workspace that owns the event. Only the event's
- * own details and the brief are sent to the model, never attendees.
+ * - GET -> { drafts }: saved promotional copy, newest first
+ * - POST -> generates and saves a draft, returns { draft } (201). The body is
+ *   a brief { targetAudience, purpose, tone, callToAction } or a revision {
+ *   parentDraftId, revisionRequest }.
+ * 422 `MISSING_DETAILS` when the event lacks a date, time, location or
+ * registration link: those are asked for, never invented.
+ * Owning workspace only. The model gets the event details and the brief,
+ * never attendees.
  */
 
 export async function GET(_request: Request, { params }: Context) {

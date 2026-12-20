@@ -114,10 +114,8 @@ export type EventFieldsProps = {
 };
 
 /**
- * The five sections shared by the create and edit forms (Basics, When and
- * where, Attendance, Expected audience, Registration). Pulled out of NewEventForm so the edit
- * modal can render byte-identical labels, placeholders and validation
- * without duplicating them.
+ * The five sections shared by the create and edit forms, so both show the
+ * same labels, placeholders and validation
  */
 export function EventFields({
   values,

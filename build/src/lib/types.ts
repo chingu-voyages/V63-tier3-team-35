@@ -4,7 +4,7 @@ export type ISODateString = string;
 /** ISO 4217 code */
 export type CurrencyCode = "NGN" | "USD" | "GBP" | "EUR";
 
-/** Money in the smallest unit (kobo, cents). Never floats. */
+/** Money in the smallest unit (kobo, cents), never floats */
 export type Money = { amountMinor: number; currency: CurrencyCode };
 
 // One list drives both the runtime values and the type
@@ -55,7 +55,9 @@ export type Ticketing =
   | { kind: "free" }
   | { kind: "paid"; price: Money };
 
-/** Stored lifecycle. "Upcoming", "live" and "finished" are derived from dates. */
+/**
+ * Stored lifecycle; "upcoming", "live" and "finished" are derived from dates
+ */
 export type EventState = "draft" | "published" | "cancelled";
 
 export type Event = {

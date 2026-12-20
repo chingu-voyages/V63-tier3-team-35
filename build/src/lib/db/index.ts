@@ -15,8 +15,8 @@ import { GUEST_SESSION_COOKIE } from "@/lib/session-cookie";
 import { createJsonDbClient, type JsonDbClient } from "./json-store";
 
 /**
- * Minimal shape the routes actually depend on, satisfied by both the real
- * PrismaClient and the dev-only JSON shim below.
+ * The calls the routes use, satisfied by both PrismaClient and the dev JSON
+ * store
  */
 type DbClient = Pick<
   PrismaClient,
@@ -32,14 +32,8 @@ type DbClient = Pick<
 >;
 
 /**
- * Dev fallback: if there's no DATABASE_URL and we're not in a production
- * build/runtime, requests are served from seed-db.json via json-store.ts
- * instead of a real database — so a developer without access to the cloud
- * DATABASE_URL can still run `pnpm dev` and hit every API route.
- *
- * In production (`pnpm build` + start), DATABASE_URL is required and this
- * flag is always false: the JSON shim is never reached, and a missing
- * DATABASE_URL falls through to `databaseUnavailable()`'s 503 as before.
+ * Dev fallback: with no DATABASE_URL outside production, requests are served
+ * from seed-db.json via json-store.ts. Always false in production.
  */
 export const usingJsonStore =
   !process.env.DATABASE_URL && process.env.NODE_ENV !== "production";
@@ -128,9 +122,8 @@ export async function revokeGuestSession() {
 }
 
 export function handleDatabaseError(error: unknown) {
-  // Covers both the real Prisma.PrismaClientKnownRequestError and the
-  // dev-mode JsonDbError shim — both carry a `.code` string in the same
-  // P-prefixed vocabulary, so a single duck-typed check handles either.
+  // Matches both Prisma's known request error and the dev JsonDbError: both
+  // carry a P-prefixed `.code`
   const code = (error as { code?: string } | null | undefined)?.code;
   if (code === "P2002") return jsonError("Record already exists.", 409);
   if (code === "P2025") return jsonError("Record not found.", 404);
@@ -155,10 +148,8 @@ export async function readJson(
 }
 
 /**
- * Validates the scalar Event fields from a request body against the Event
- * model. `organizationId` is deliberately not read: the route sets it from
- * the session (lib/workspace.ts), and accepting it here would let an update
- * move an event into another workspace.
+ * Validates the scalar Event fields from a request body. `organizationId` is
+ * never read from it: the route sets it from the session.
  */
 export function parseEventInput(body: Record<string, any>, partial = false) {
   const data: Record<string, any> = {};
@@ -238,14 +229,8 @@ const MIN_AGE = 1;
 const MAX_AGE = 120;
 
 /**
- * An attendee in a POST /events body is a composite object: User fields
- * (fullName, email, city, company, age, gender) describing the person, plus Attendee
- * fields (attendeeRole, promoSourceCode, promoSourceOther, registrationId)
- * describing their relationship to this event. A User can be referenced by
- * many Attendee rows (across different events, or if re-added later), but
- * that association is a plain userId column rather than a Prisma relation
- * (see schema.prisma), so validation here just splits the composite input
- * into its User-shaped and Attendee-shaped fields.
+ * An attendee in a request body is flat: User fields (the person) plus
+ * Attendee fields (their registration)
  */
 export function parseAttendeeInput(body: Record<string, any>, partial = false) {
   const data: Record<string, any> = {};
@@ -302,12 +287,9 @@ export function parseAttendeeInput(body: Record<string, any>, partial = false) {
 }
 
 /**
- * A validated composite attendee: User fields (to create the person) plus
- * Attendee fields (to create their registration). Deliberately flat and not
- * yet a Prisma write shape — Attendee.userId is a plain scalar column with
- * no Prisma relation (see schema.prisma), so the caller must create the
- * User row first and only then create the Attendee row with that userId.
- * `createEventAttendees` below does exactly that.
+ * A validated attendee, still flat. Attendee.userId is a plain column, not a
+ * Prisma relation, so the User row is created first (see
+ * createEventAttendees).
  */
 export interface ValidatedAttendee {
   fullName: string;
@@ -321,8 +303,8 @@ export interface ValidatedAttendee {
 }
 
 /**
- * Validates an array of composite attendee objects from a POST /events body.
- * Generates a registrationId per attendee when the caller didn't supply one.
+ * Validates the attendees of a POST /events body, generating a registrationId
+ * where none was given
  */
 export function parseEventAttendeesInput(body: Record<string, any>) {
   const errors: string[] = [];
@@ -361,10 +343,8 @@ export function parseEventAttendeesInput(body: Record<string, any>) {
 }
 
 /**
- * Writes validated attendees for a newly-created event: creates each User
- * row first, then the Attendee rows (with plain userId FKs) in one nested
- * `attendees.create` write on the event. Attendee has no Prisma relation to
- * User, so there is no nested `user: { create: ... }` shape to lean on here.
+ * Creates each User row first, then the Attendee rows, since Attendee has no
+ * Prisma relation to User
  */
 export async function createEventAttendees(
   db: DbClient,
@@ -392,8 +372,7 @@ export async function createEventAttendees(
 }
 
 /**
- * Re-attaches each attendee's User by id, since Attendee -> User isn't a
- * Prisma relation and so can never come back from an `include`.
+ * Attaches each attendee's User by id: it cannot come back from an `include`
  */
 export async function attachAttendeeUsers(
   db: DbClient,
@@ -411,7 +390,7 @@ export async function attachAttendeeUsers(
 
 /**
  * Adds `checkIn` to each attendee: the check-in row, or null when they have
- * not been checked in. One query for the whole list, whatever its length.
+ * not been checked in
  */
 export async function attachCheckIns<T extends { id: string }>(
   db: DbClient,
@@ -429,14 +408,8 @@ export async function attachCheckIns<T extends { id: string }>(
 }
 
 /**
- * Deletes a User and evicts them from every event they were registered for.
- *
- * The database itself enforces this via a hand-written ON DELETE CASCADE
- * foreign key (see migrations/..._attendee_user_cascade/migration.sql) --
- * that's the guarantee that holds no matter how a User row gets deleted.
- * This function is a second, explicit line of defense for callers that go
- * through the app, and it's the *only* enforcement in dev mode, since the
- * JSON store (json-store.ts) has no real database to carry a constraint.
+ * Deletes a User and their registrations. The database cascades too; in dev
+ * mode (JSON store) this is the only enforcement.
  */
 export async function deleteUser(db: DbClient, userId: string) {
   return db.$transaction(async (tx) => {

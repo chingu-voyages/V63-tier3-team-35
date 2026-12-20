@@ -3,17 +3,10 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 
 /**
- * Dev-only data layer: simulates the subset of the Prisma Client surface
- * that this app's routes actually call (`organizationSession`, `organization`,
- * `event`), backed by an in-memory store seeded from `seed-db.json`.
- *
- * This module is only ever imported/used when `usingJsonStore` (see
- * lib/db/index.ts) is true — i.e. local development with no DATABASE_URL set.
- * `pnpm build` / a production start always require DATABASE_URL and go
- * through the real @prisma/client instead; this file is never reached there.
- *
- * It is intentionally NOT a general query engine — it supports exactly the
- * where/select/include/orderBy shapes used in this codebase, nothing more.
+ * Dev-only stand-in for the Prisma calls this app makes: in memory, seeded
+ * from seed-db.json, used only when `usingJsonStore` is true
+ * (lib/db/index.ts). Not a general query engine: it supports only the query
+ * shapes used in this codebase.
  */
 
 interface SessionRow {
@@ -154,9 +147,7 @@ function loadSeed(): Store {
   };
 }
 
-// Cached on globalThis so the dataset survives Next.js dev-mode hot reloads
-// (mirrors the globalForPrisma pattern used for the real client) — the store
-// is only ever initialized once per dev server process, at first use.
+// Cached on globalThis so the data survives dev hot reloads
 const globalForJsonDb = globalThis as unknown as { jsonDb?: Store };
 function getStore(): Store {
   if (!globalForJsonDb.jsonDb) {
@@ -238,11 +229,8 @@ function hydrateEvent(
     result._count = { attendees: countAttendees(store, event.id) };
   }
   if (spec?.attendees) {
-    // Attendee -> User is a plain userId column, not a Prisma relation (see
-    // schema.prisma), so this always returns the raw attendee rows; the
-    // caller re-attaches User data itself via db.user.findMany + a manual
-    // merge (see attachAttendeeUsers in lib/db/index.ts), exactly as it must
-    // for the real Prisma client too.
+    // Returns raw attendee rows; the caller attaches users
+    // (attachAttendeeUsers in lib/db/index.ts)
     result.attendees = store.attendees
       .filter((a) => a.eventId === event.id)
       .map((row) => ({ ...row }));
@@ -279,10 +267,8 @@ function withDefaults(
 }
 
 export function createJsonDbClient() {
-  // Declared with `const` and returned by name (rather than as an inline
-  // object literal) so `$transaction` below can close over this same
-  // client -- that reference only resolves when $transaction is actually
-  // *called*, by which point `client` has finished being assigned.
+  // Named `client` so `$transaction` below can pass this same client to its
+  // callback
   const client = {
     organizationSession: {
       async findUnique({
@@ -350,7 +336,7 @@ export function createJsonDbClient() {
         return { ...row, createdAt: new Date(row.createdAt) };
       },
       // Only the shape lib/auth uses: find an account's workspace by its
-      // userId, or create it. `update` is always empty there, so it is unused.
+      // userId, or create it
       async upsert({
         where,
         create,
@@ -447,10 +433,8 @@ export function createJsonDbClient() {
       },
     },
 
-    // Attendee -> User is a plain userId column with no Prisma relation (see
-    // schema.prisma), so there's no FK here for a real database to enforce
-    // a cascade with. deleteUser() in lib/db/index.ts is this store's only
-    // enforcement of "deleting a user evicts them from every event".
+    // No foreign key to cascade here: deleteUser() in lib/db/index.ts removes
+    // the registrations
     attendee: {
       // `data.event` (the relation connect the real Prisma client needs) is
       // ignored: this store links an attendee to its event by eventId alone.
@@ -651,14 +635,8 @@ export function createJsonDbClient() {
       },
     },
 
-    // A simplified stand-in for Prisma's interactive transaction: runs the
-    // callback against this same client. There's no real isolation or
-    // rollback-on-throw here -- for a single-process dev store simulating
-    // a handful of sequential awaits, that's an acceptable simplification.
-    // Loosely typed on purpose: this is a dev-only implementation detail,
-    // cast to the shared DbClient interface where it's assigned in
-    // lib/db/index.ts rather than structurally matched against Prisma's
-    // own (much more elaborate) transaction overloads here.
+    // Stand-in for Prisma's interactive transaction: runs the callback on
+    // this client, with no isolation or rollback
     async $transaction(fn: (tx: any) => Promise<any>): Promise<any> {
       return fn(client);
     },
@@ -712,11 +690,8 @@ export function createJsonDbClient() {
         };
         store.events.push(event);
 
-        // attendees.create entries arrive as plain { userId, registrationId,
-        // ... } — the caller (createEventAttendees in lib/db/index.ts) has
-        // already created each User row via db.user.create before this runs,
-        // matching how it has to work against the real Prisma client now
-        // that Attendee.userId carries no Prisma relation.
+        // createEventAttendees has already created the Users; entries carry
+        // plain userIds
         const attendeesToCreate = data.attendees?.create ?? [];
         for (const attendee of attendeesToCreate) {
           store.attendees.push({

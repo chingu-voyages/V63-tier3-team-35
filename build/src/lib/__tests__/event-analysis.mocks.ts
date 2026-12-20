@@ -1,7 +1,4 @@
-/**
- * Mock events and attendees for the event-analysis tests. Everything here is
- * made up and generated in a fixed order, so every run sees the same data.
- */
+/** Mock events and attendees for the event-analysis tests */
 
 type MockAttendee = {
   attendeeRole: string | null;
@@ -18,8 +15,7 @@ const ROLES = ["FOUNDER", "INVESTOR", "MENTOR", "STUDENT", "OTHER"];
 
 /**
  * `count` attendees, the first `checkedIn` of them checked in. Roles and
- * cities are dealt out in turn from the lists given; a null in a list leaves
- * that attendee's value unrecorded.
+ * cities are dealt out in turn; null leaves a value unrecorded.
  */
 function attendees(
   prefix: string,

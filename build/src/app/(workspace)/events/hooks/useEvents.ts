@@ -13,11 +13,9 @@ function choseEmptyWorkspace() {
 }
 
 /**
- * The events to list: the current workspace's own, plus every public event
- * as sample data unless a guest asked for an empty workspace.
- *
- * Which workspace that is comes from the session on the server. Nothing here
- * chooses it, so there is no id to pass and no way to ask for someone else's.
+ * The events to list: the current workspace's own, plus every public event as
+ * sample data unless a guest asked for an empty workspace. The workspace
+ * comes from the session on the server, never from here.
  */
 export function useEvents() {
   const { id: organizationId, isGuest } = useWorkspace();

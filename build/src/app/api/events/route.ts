@@ -16,19 +16,13 @@ import {
 import { GUEST_EVENT_LIMIT } from "@/lib/guest-limits";
 
 /**
- * /events
- *
- * Every method needs a workspace: a signed-in account or a guest session
- * (see lib/workspace.ts). The workspace is read from that session and never
- * from the request, so a caller can only ever reach their own.
- *
- *  - GET  /events             -> the current workspace's events
- *  - GET  /events?isPub=true  -> those, plus every public event
- *  - POST /events             -> creates a new event in the current workspace
- *      A guest workspace past GUEST_EVENT_LIMIT gets 403, code GUEST_LIMIT.
- *      Request body:
- *        - name, description, date, startTime, endTime, location (strings)
- *        - isPublic (boolean)
+ * /events (needs a workspace: an account or a guest session, see
+ * lib/workspace.ts)
+ * - GET /events -> the current workspace's events
+ * - GET /events?isPub=true -> those, plus every public event
+ * - POST /events -> creates an event; body: name, description, date,
+ *   startTime, endTime, location, isPublic
+ * Guests past GUEST_EVENT_LIMIT get 403 with code GUEST_LIMIT.
  */
 
 export async function GET(request: Request) {
