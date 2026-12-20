@@ -13,12 +13,9 @@ import { authorizeWorkspace } from "@/lib/workspace";
 type Context = { params: Promise<{ eventId: string }> };
 
 /**
- * --- get details about a specific event by id. ---
- * (endpoint)
- *  - events/:id (GET) --> returns details about a specific event by id
- *    ---> returns all event fields. with a nested JSON object of attendees with their user details.
- *    ---> for the owning workspace, also `checkedInCount`: attendees checked in so far.
- * */
+ * GET /events/:id -> the event with its attendees and their users. The owning
+ * workspace also gets `checkedInCount`.
+ */
 
 export async function GET(_request: Request, { params }: Context) {
   const unavailable = databaseUnavailable();
@@ -75,9 +72,7 @@ export async function PUT(request: Request, { params }: Context) {
     if (!Object.keys(data).length)
       return jsonError("Provide at least one event field to update.", 400);
     const result = await prisma.event.updateMany({
-      // Was `{ eventId, organizationId }`: Event's id field is `id`, not
-      // `eventId`, so this previously matched zero rows and every save
-      // silently 404'd.
+      // Event's id field is `id`, not `eventId`
       where: { id: eventId, organizationId },
       data: data as never,
     });

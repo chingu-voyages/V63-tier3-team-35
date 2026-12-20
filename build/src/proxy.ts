@@ -3,12 +3,9 @@ import { getSessionCookie } from "better-auth/cookies";
 import { GUEST_SESSION_COOKIE } from "@/lib/session-cookie";
 
 /**
- * First line of the workspace guard: a visitor with no session cookie at all
- * is redirected to the guest form before anything is rendered.
- *
- * This only looks at whether a cookie is present, so it is a fast path and
- * not the check itself. The (workspace) layout validates the session against
- * the database, and the API does the same on every request.
+ * Fast path only: redirects visitors with no session cookie to the guest
+ * form. The real check is in the (workspace) layout and the API, which
+ * validate the session.
  */
 export function proxy(request: NextRequest) {
   const hasSession =

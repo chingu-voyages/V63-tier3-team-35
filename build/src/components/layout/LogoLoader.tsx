@@ -7,10 +7,9 @@ const sizes = {
 };
 
 /**
- * The motion travels with the mark instead of living in globals.css, so the
- * loader animates wherever it is rendered. The frame draws its outline and
- * fills in, the middle bar slides into place, then both fade so the loop
- * restarts from nothing. With reduced motion the whole mark just breathes.
+ * Keyframes live with the component, not in globals.css, so the loader
+ * animates wherever it is rendered. With reduced motion the mark just fades
+ * in and out.
  */
 const animation = `
 .logo-loader-frame {
@@ -44,11 +43,8 @@ const animation = `
 `;
 
 /**
- * The Eventrix "E" drawing itself, shown wherever the app is waiting on the
- * server. The mark is the same two shapes as public/logo.svg.
- *
- * It fills whatever flex parent it is given and centres itself, so the same
- * component serves as a whole-screen fallback and as an in-page placeholder.
+ * The Eventrix "E" drawing itself, shown while the app waits on the server.
+ * Fills and centres in its flex parent.
  */
 export function LogoLoader({
   label = "Loading",

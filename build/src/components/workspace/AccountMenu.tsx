@@ -10,9 +10,8 @@ const item =
   "flex cursor-default items-center rounded-md px-2 py-1.5 text-sm text-foreground outline-none select-none data-[highlighted]:bg-muted data-[disabled]:opacity-60";
 
 /**
- * Up to two letters for the round button: the first and last word of a name
- * ("Ngozi Adeyemi" -> "NA"), or the first two letters of a single word, which
- * also covers an account with only an email ("ada@example.com" -> "AD").
+ * Up to two initials: the first and last word of a name, or the first two
+ * letters of a single word or email
  */
 export function initialsOf(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -25,8 +24,8 @@ export function initialsOf(name: string) {
 }
 
 /**
- * The round button at the end of the header. An account gets "Sign out"; a
- * guest has no account to sign out of, so they get the ways into one.
+ * The round button in the header: "Sign out" for an account, sign up / log in
+ * for a guest
  */
 export function AccountMenu() {
   const { isGuest, name, accountName } = useWorkspace();
@@ -47,8 +46,8 @@ export function AccountMenu() {
       setFailed(true);
       return;
     }
-    // A full page load, not router.push: it drops every workspace page the
-    // browser has cached, so nothing of the account is left behind it
+    // A full page load, not router.push, so no cached workspace page survives
+    // sign-out
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/");
   }

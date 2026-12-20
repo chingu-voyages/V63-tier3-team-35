@@ -17,11 +17,9 @@ import {
 } from "@/lib/promo-details";
 
 /**
- * Run with `pnpm test`. The AI service is mocked, so this needs no database,
- * no network and no API key.
- *
- * `pnpm test:ai` runs the last block instead: the same event and brief sent
- * to the real model, using the key in .env. It spends a few free requests.
+ * Run with `pnpm test`: the AI service is mocked, so no database, network or
+ * API key is needed. `pnpm test:ai` runs the last block against the real
+ * model, using the key in .env.
  */
 
 const LIVE = process.env.LIVE_AI === "1";

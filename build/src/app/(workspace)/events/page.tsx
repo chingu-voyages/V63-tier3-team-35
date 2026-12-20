@@ -41,9 +41,8 @@ export default function EventsPage() {
   const { isGuest } = useWorkspace();
   const promptSignup = useSignupPrompt();
 
-  // A guest who has used their allowance is asked to sign up instead of
-  // being sent to the form (the API would refuse the save anyway). The list
-  // also carries public sample events, which don't count.
+  // A guest who has used their allowance is asked to sign up instead of being
+  // sent to the form (the API would refuse the save anyway)
   const ownEvents = events.filter(
     (event) => event.organizationId === organizationId,
   ).length;

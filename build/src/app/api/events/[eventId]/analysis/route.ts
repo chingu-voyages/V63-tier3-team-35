@@ -25,20 +25,14 @@ import {
 
 type Context = { params: Promise<{ eventId: string }> };
 
-// Up to three 25-second attempts at the model (see writeEventAnalysis)
+// Two 40-second attempts at the model (see requestJson)
 export const maxDuration = 90;
 
 /**
  * /events/:eventId/analysis
- *
- *  - GET  -> { analysis }: the saved AI analysis, or null when
- *         the event has not been analysed yet
- *  - POST -> analyses a completed event, saves the result with
- *         the event (replacing any earlier one) and returns
- *         it as { analysis }
- *
- * Both are limited to the workspace that owns the event. The model is sent
- * grouped counts only, never individual attendees (see lib/event-analysis).
+ * - GET -> { analysis }: the saved AI analysis, or null
+ * - POST -> analyses a completed event, saves and returns { analysis }
+ * Owning workspace only. The model gets grouped counts, never attendees.
  */
 
 function toResponse(row: {

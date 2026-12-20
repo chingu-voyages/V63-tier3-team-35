@@ -14,11 +14,9 @@ import {
 } from "./event-analysis.mocks";
 
 /**
- * Run with `pnpm test`. The events, the attendees and the AI service are all
- * mocked, so this needs no database, no network and no API key.
- *
- * `pnpm test:ai` runs the last block as well: the same mock events sent to
- * the real model, using the key in .env. It spends a few free requests.
+ * Run with `pnpm test`: everything is mocked, so no database, network or API
+ * key is needed. `pnpm test:ai` also runs the last block against the real
+ * model, using the key in .env.
  */
 
 const LIVE = process.env.LIVE_AI === "1";
@@ -144,9 +142,8 @@ describe("buildEventMetrics", () => {
 });
 
 describe("writeEventAnalysis with a mocked AI service", { skip: LIVE }, () => {
-  // What the fake service does with the next request. The OpenAI client
-  // keeps hold of `fetch` when it is first built, so the fake is installed
-  // once, before anything asks for an analysis, and swapped out per test.
+  // The fake AI service's next response. Installed once, because the OpenAI
+  // client keeps the `fetch` it was built with.
   type SentRequest = {
     model: string;
     models: string[];

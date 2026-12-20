@@ -49,10 +49,9 @@ function isHttpUrl(value: string) {
 }
 
 /**
- * Shared by createEvent and updateEvent so the edit form enforces exactly
- * the same rules as the create form. Returns the raw string `values` (to
- * repopulate the form on error) alongside the typed `data` ready to send
- * to the API, and any `fieldErrors`.
+ * Shared by createEvent and updateEvent so both forms enforce the same rules.
+ * Returns the raw `values` (to refill the form), `fieldErrors`, and the typed
+ * `data` for the API.
  */
 function validateEventFields(formData: FormData) {
   const text = (key: string) => {
@@ -193,11 +192,8 @@ export async function createEvent(
 }
 
 /**
- * Bind eventId before passing this to useActionState, e.g.
- * updateEvent.bind(null, event.id). Unlike
- * createEvent it never redirects: the edit form lives in a modal over the
- * details page, so a successful save just reports `success` and lets the
- * caller close the modal and re-fetch the event.
+ * Bind eventId first: updateEvent.bind(null, event.id). Never redirects: it
+ * reports `success` so the edit modal can close and re-fetch.
  */
 export async function updateEvent(
   eventId: string,

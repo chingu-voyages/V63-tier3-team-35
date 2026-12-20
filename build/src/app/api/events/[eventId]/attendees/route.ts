@@ -19,16 +19,9 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 
 /**
  * /events/:eventId/attendees
- *
- *  - GET  -> the event's attendees, newest first, each with its
- *         `user` (name, email, city, company, age, gender)
- *         and `checkIn`
- *         (null until they are checked in) attached
- *  - POST -> registers one attendee; the registration ID is
- *         generated here and returned
- *
- * Both are limited to the workspace that owns the event, which is read from
- * the session (lib/workspace.ts) and never from the request.
+ * - GET -> the event's attendees, newest first, with `user` and `checkIn`
+ * - POST -> registers one attendee and returns the generated registration ID
+ * Owning workspace only, read from the session.
  */
 
 async function findOwnedEvent(eventId: string, organizationId: string) {

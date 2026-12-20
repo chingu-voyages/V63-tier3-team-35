@@ -18,14 +18,8 @@ export type CurrentWorkspace = {
 
 /**
  * The organization behind the current request: a signed-in account first,
- * then a guest session cookie. Null when the visitor has neither.
- *
- * This is the only source of the workspace id. Never take it from the URL,
- * the request body or anything else the browser sends.
- *
- * Safe to call while rendering. Both lookups are caught because the session
- * helpers can throw there (an expired guest cookie cannot be cleared during
- * render), and "no organization" is the right answer in that case.
+ * then a guest session; null with neither. The only source of the workspace
+ * id: never take it from the URL or the request body.
  */
 export async function getCurrentOrganizationId(): Promise<string | null> {
   // A session is only meaningful for a real request (its expiry is compared
@@ -45,9 +39,8 @@ export async function getCurrentWorkspace(): Promise<CurrentWorkspace | null> {
     select: { id: true, name: true, isGuest: true },
   });
   if (!organization) return null;
-  // A workspace can be named after an organisation rather than a person
-  // (one saved from guest mode keeps its name), so the name comes from the
-  // account itself
+  // The header name comes from the account: a workspace can be named after an
+  // organisation
   const user = organization.isGuest
     ? null
     : await getSignedInUser().catch(() => null);
@@ -55,8 +48,8 @@ export async function getCurrentWorkspace(): Promise<CurrentWorkspace | null> {
 }
 
 /**
- * For Route Handlers: the caller's organization id, or the 401 to return
- * when they are neither signed in nor a guest.
+ * For Route Handlers: the caller's organization id, or the 401 Response to
+ * return.
  *
  *   const workspace = await authorizeWorkspace();
  *   if (workspace instanceof Response) return workspace;
@@ -70,7 +63,7 @@ export async function authorizeWorkspace(): Promise<string | Response> {
 
 /**
  * Like getCurrentOrganizationId, but starts a guest workspace when there is
- * none. Sets a cookie, so only call it from a Server Action or Route Handler.
+ * none. Sets a cookie: call it only from a Server Action or Route Handler.
  */
 export async function ensureOrganizationId(guestName: string): Promise<string> {
   const existing = await getCurrentOrganizationId();

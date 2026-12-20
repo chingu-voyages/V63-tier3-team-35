@@ -176,9 +176,8 @@ type EditorProps = {
 };
 
 /**
- * One draft: the three pieces of copy, each editable by hand, and the box
- * for asking the AI to change it. Keyed by draft id, so switching versions
- * starts from that version's saved text.
+ * One draft: the three pieces of copy, each editable by hand, and the box for
+ * asking the AI to change it
  */
 function DraftEditor({
   eventId,
@@ -466,8 +465,7 @@ type Props = {
 
 /**
  * Promotional copy for an upcoming event: the organizer's brief, the email
- * and social caption the AI writes from it, and every version since.
- * Rendered only for the owning workspace: the API refuses everyone else.
+ * and social caption the AI writes from it, and every version since
  */
 export function PromoCopy({ eventId, event, onEventChanged }: Props) {
   // null while the saved drafts are still loading; newest first

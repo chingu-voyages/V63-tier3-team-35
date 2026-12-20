@@ -2,9 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { signInToSeedWorkspace } from "./session";
 
 // The AI service is stubbed: these tests cover the brief, the draft and its
-// states, not the model (see src/lib/__tests__/promo-copy.test.ts for that).
-// Everything else, including asking for a missing link and the brief's
-// validation, runs against the real routes.
+// states, not the model (see src/lib/__tests__/promo-copy.test.ts).
+// Everything else runs against the real routes.
 
 const LINK = "https://example.com/register/spring-showcase";
 const LOCATION = "Acme HQ, London";

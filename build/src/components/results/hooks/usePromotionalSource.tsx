@@ -22,8 +22,7 @@ type StatsResponse = {
 
 /**
  * Adds up every event's `bySource` into one row per source, in the order of
- * SOURCE_LABELS. Every source gets a row, "Unknown" included, even at zero;
- * with no registrations at all the result is empty.
+ * SOURCE_LABELS. Empty when nothing is registered.
  */
 export function totalBySource(
   stats: NonNullable<StatsResponse["stats"]>,
@@ -47,8 +46,8 @@ export function totalBySource(
 }
 
 /**
- * Turnout by promotional source across the workspace's completed events,
- * from /api/events/stats. `data` is null until the first answer arrives.
+ * Turnout by promotional source across the workspace's completed events, from
+ * /api/events/stats. `data` is null while loading.
  */
 export const usePromotionalSource = () => {
   const [data, setData] = useState<ChannelResult[] | null>(null);

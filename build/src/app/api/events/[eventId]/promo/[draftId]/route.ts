@@ -14,13 +14,9 @@ type Context = { params: Promise<{ eventId: string; draftId: string }> };
 
 /**
  * /events/:eventId/promo/:draftId
- *
- *  - PATCH -> saves the organizer's own edits to a draft's
- *         { emailSubject, emailBody, socialCaption } and returns it as
- *         { draft }, marked `editedByUser`. No AI is involved, and the
- *         organizer's wording is saved as written.
- *
- * Limited to the workspace that owns the event.
+ * - PATCH -> saves the organizer's edits to { emailSubject, emailBody,
+ *   socialCaption }, marked `editedByUser`. No AI involved.
+ * Owning workspace only.
  */
 export async function PATCH(request: Request, { params }: Context) {
   const originError = rejectCrossOrigin(request);

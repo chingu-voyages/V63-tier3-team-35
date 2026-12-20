@@ -3,9 +3,8 @@ import os from "node:os";
 import path from "node:path";
 
 /**
- * The test server sends no email. With no RESEND_API_KEY, lib/email.ts
- * appends each one to this file instead (playwright.config.ts points
- * EMAIL_LOG_FILE at it), and tests read them back from here.
+ * The test server sends no email: with no RESEND_API_KEY, lib/email.ts
+ * appends each one to this file and tests read them back from here.
  */
 export const EMAIL_LOG_FILE = path.join(
   os.tmpdir(),

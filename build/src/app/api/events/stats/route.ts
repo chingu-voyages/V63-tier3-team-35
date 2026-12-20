@@ -12,17 +12,10 @@ type Tally = { registered: number; checkedIn: number };
 
 /**
  * /events/stats
- *
- *  - GET -> turnout for each of the current workspace's past events,
- *         (the workspace comes from the session, never from the request)
- *         keyed by event id:
- *         { registered, checkedIn, byRole, bySource }
- *         `byRole` / `bySource` map an AttendeeRole /
- *         PromoSourceCode (or "UNKNOWN" when not recorded) to
- *         { registered, checkedIn }.
- *
- * Attendance is the organizer's to see, so only events the workspace owns
- * are included; public events from other workspaces are left out.
+ * - GET -> turnout for each past event of the current workspace, keyed by
+ *   event id: { registered, checkedIn, byRole, bySource }
+ * `byRole` / `bySource` map a role / source code (or "UNKNOWN") to {
+ * registered, checkedIn }. Other workspaces' public events are left out.
  */
 export async function GET() {
   const unavailable = databaseUnavailable();

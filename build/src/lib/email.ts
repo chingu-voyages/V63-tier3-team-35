@@ -3,21 +3,11 @@ import { appendFile } from "node:fs/promises";
 type Email = { to: string; subject: string; text: string };
 
 /**
- * Sends a plain-text email through Resend (https://resend.com) when
- * RESEND_API_KEY is set. EMAIL_FROM is the sender, e.g.
- * "Eventrix <no-reply@yourdomain.com>", and must be on a domain verified in
- * Resend; without it Resend's test sender is used, which only delivers to the
- * address that owns the Resend account.
- *
- * Without a key nothing is sent:
- *  - in development the email is printed to the server console instead, so
- *    links in it can still be followed (and appended to EMAIL_LOG_FILE when
- *    that is set, which is how the browser tests read them);
- *  - in production that is a misconfiguration and is logged as an error,
- *    without the body, because reset links must not end up in logs.
- *
- * Never throws: callers send email as a side effect of something else, and a
- * mail failure should not change what the visitor is told.
+ * Sends a plain-text email through Resend when RESEND_API_KEY is set
+ * (EMAIL_FROM must be on a domain verified there). Without a key, development
+ * prints the email to the console and to EMAIL_LOG_FILE, which the browser
+ * tests read; production logs an error without the body, so reset links stay
+ * out of logs. Never throws.
  */
 export async function sendEmail({ to, subject, text }: Email): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;

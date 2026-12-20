@@ -91,9 +91,9 @@ const SignupPromptContext = createContext<(reason: SignupReason) => void>(
 );
 
 /**
- * Lets anything in the workspace ask a guest to sign up or log in:
- * `useSignupPrompt()("events")` opens the dialog. This is only the asking;
- * the limits themselves are enforced by the API (lib/guest-usage.ts).
+ * Lets anything in the workspace ask a guest to sign up:
+ * `useSignupPrompt()("events")` opens the dialog. The limits themselves are
+ * enforced by the API (lib/guest-usage.ts).
  */
 export function SignupPromptProvider({
   children,

@@ -1,5 +1,4 @@
-// view event details, including registration link if public or owned by workspace
-// route: /events/:id
+// /events/:id: event details, with the registration link when public or owned
 "use client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -18,14 +17,14 @@ import { AttendeeList } from "@/components/events/AttendeeList";
 import { EventAnalysis } from "@/components/events/EventAnalysis";
 import { PromoCopy } from "@/components/events/PromoCopy";
 import { LogoLoader } from "@/components/layout/LogoLoader";
-// Relative, same as NewEventForm's import — adjust only if this file moves
 import { updateEvent } from "../actions";
 
 type Status = "loading" | "ready" | "not-found" | "error";
 
-/** The workspace's own event, or anyone's public one; a 404 or any other
- *  failure is reported rather than swallowed, so the page can tell the
- *  three cases apart. */
+/**
+ * The workspace's own event, or anyone's public one. Failures are reported,
+ * not swallowed, so the page can tell a 404 from an error.
+ */
 async function fetchEvent(eventId: string) {
   try {
     const res = await fetch(`/api/events/${eventId}`);
@@ -111,9 +110,8 @@ export default function EventDetailsPage() {
   // then follows the attendee list as people are checked in or undone
   const [checkedInCount, setCheckedInCount] = useState<number | null>(null);
 
-  // Keeps `status` at "loading" only for the very first fetch; a refresh
-  // after saving an edit re-fetches quietly and just swaps the data in,
-  // unless it actually fails or the event has disappeared since
+  // Only the first fetch shows the loading state; later refreshes swap the
+  // data in quietly
   const load = useCallback(
     async (showLoading: boolean) => {
       if (showLoading) setStatus("loading");

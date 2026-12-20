@@ -3,15 +3,9 @@ import { requestJson } from "@/lib/ai-config/json-completion";
 import { EXPECTED_ROLE_FIELDS, eventTypeLabel } from "@/lib/event-format";
 
 /**
- * AI analysis of a completed event.
- *
- * The figures are worked out here, in code, and the model is only asked to
- * put them into words. Nothing about an individual attendee leaves the app:
- * the model is sent grouped counts (so many founders, so many from Lagos),
- * never names, emails or companies.
- *
- * Server-side only, apart from the types, which the event page imports with
- * `import type`.
+ * AI analysis of a completed event. The figures are computed here and the
+ * model only puts them into words; it is sent grouped counts, never
+ * individual attendees. Server-side only, apart from the types.
  */
 
 export type GroupCount = {
@@ -219,9 +213,8 @@ You are given the event's figures as JSON. They are already correct and complete
 - Keep each section to two or three sentences.`;
 
 /**
- * Asks the model to put the metrics into words. Only the sections the event
- * has data for are requested, so the model is never asked to write about
- * demographics or revenue that do not exist.
+ * Asks the model to put the metrics into words. Only sections the event has
+ * data for are requested.
  */
 export async function writeEventAnalysis(
   metrics: EventMetrics,

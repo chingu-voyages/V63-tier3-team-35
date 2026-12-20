@@ -12,8 +12,7 @@ import { Button } from "@/components/ui/button";
 import { EventFields, dangerText } from "@/components/events/EventFormFields";
 import { CURRENCIES, EXPECTED_ROLE_FIELDS } from "@/lib/event-format";
 
-// Shaped to match actions.ts's NewEventState, inlined so this component
-// has no path dependency on where actions.ts lives in your route tree
+// Same shape as NewEventState in actions.ts
 type NewEventState = {
   message?: string;
   fieldErrors?: Record<string, string>;
@@ -23,11 +22,7 @@ type NewEventState = {
 
 type Props = {
   event: any;
-  /**
-   * The bound server action, e.g. updateEvent.bind(null, event.id).
-   * Passed in by the page instead of imported here, so this component
-   * doesn't need to know actions.ts's actual path in your route tree.
-   */
+  /** The bound server action, e.g. updateEvent.bind(null, event.id) */
   action: (
     previous: NewEventState,
     formData: FormData,
@@ -81,9 +76,8 @@ export function EditEventModal({
   );
   const timezoneRef = useRef<HTMLSelectElement>(null);
 
-  // Radix unmounts DialogContent on close, so this component (and its
-  // useActionState) remounts fresh from `event` every time it is reopened —
-  // that's what makes Cancel discard unsaved edits for free.
+  // Radix unmounts DialogContent on close, so reopening starts fresh from
+  // `event` and Cancel discards unsaved edits
   useEffect(() => {
     if (state.success) {
       onSaved();
@@ -97,15 +91,9 @@ export function EditEventModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {/*
-        `max-w-none` clears shadcn's default `max-w-lg` on DialogContent,
-        which was silently capping the previous width at ~512px no matter
-        what we set. Below lg (tablet/mobile) that leaves a plain 95vw —
-        responsive, never wider than the screen. At lg and up, width is
-        locked to half the viewport (floored at 42rem so a 1024px-wide
-        laptop window still has room for the 6-column grid, capped at
-        64rem so it doesn't sprawl on an ultrawide monitor).
-      */}
+      {/* `max-w-none` clears shadcn's default `max-w-lg`. Below lg the
+          modal is 95vw; from lg it is half the viewport, between 42rem and
+          64rem. */}
       <DialogContent className="max-h-[85vh] w-[95vw] max-w-none overflow-y-auto lg:w-1/2 lg:min-w-[42rem] lg:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Edit event</DialogTitle>

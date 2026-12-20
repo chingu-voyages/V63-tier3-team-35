@@ -5,10 +5,8 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 
 /**
- * Seeds the real database from seed-db.json — the same fixture file the
- * dev-only JSON store (lib/db/json-store.ts) reads when DATABASE_URL isn't
- * set. One file, two consumers: `pnpm prisma db seed` for a real Postgres
- * instance, or the JSON shim for DB-less local development.
+ * Seeds the real database from seed-db.json, the same file the dev JSON store
+ * reads
  */
 async function main() {
   const seedPath = path.join(process.cwd(), "src/lib/db/seed-db.json");

@@ -4,10 +4,8 @@ import { guestAccessSchema } from "@/lib/auth/schema";
 import { ensureOrganizationId } from "@/lib/workspace";
 
 /**
- * Starts the guest workspace behind "Continue as guest": creates the
- * organization and sets its session cookie, which is what the (workspace)
- * layout and the API check. A visitor who already has a workspace (signed in,
- * or a guest from an earlier visit) keeps it.
+ * Starts the guest workspace behind "Continue as guest" and sets its session
+ * cookie. A visitor who already has a workspace keeps it.
  */
 export async function startGuestSession(
   input: unknown,
